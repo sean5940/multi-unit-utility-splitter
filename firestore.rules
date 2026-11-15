@@ -1,0 +1,10 @@
+rules_version = '2';
+
+// 스텁: 모든 읽기·쓰기를 거부한다. preregistrations create 규칙은 TASK-2 가 채운다
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
