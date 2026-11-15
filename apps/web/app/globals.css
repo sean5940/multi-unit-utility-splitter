@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+/* DESIGN.md 색 역할 토큰. 라이트가 기본이고 다크는 라이트를 뒤집지 않고 따로 정한 값이다. */
+:root {
+  --canvas: #f5f7f6;
+  --raised: #ffffff;
+  --ink: #16201c;
+  --ink-muted: #4a5a53;
+  --action: #0f6b57;
+  --on-action: #ffffff;
+  --hairline: #7a8a83;
+  --error: #b42318;
+  --divider: #d5ddd9;
+  --font-body:
+    Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  --font-meter: ui-monospace, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #101614;
+    --raised: #1a2320;
+    --ink: #e6eeea;
+    --ink-muted: #a3b3ac;
+    --action: #4fc1a2;
+    --on-action: #0b1f19;
+    --hairline: #5e6e68;
+    --error: #ff8a7a;
+    --divider: #2a3532;
+  }
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
+  --color-hairline: var(--hairline);
+  --color-error: var(--error);
+  --color-divider: var(--divider);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-meter);
+}
+
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-body);
+}

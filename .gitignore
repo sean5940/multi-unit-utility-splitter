@@ -1,0 +1,8 @@
+node_modules
+.next
+out
+test-results
+.ultra-test-report.json
+firestore-debug.log
+next-env.d.ts
+*.tsbuildinfo
