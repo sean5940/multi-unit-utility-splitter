@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { track } from "../../lib/analytics";
 import { currentMonth, formatThousands, formatWon } from "../../lib/format";
 import {
   FREE_UNIT_LIMIT,
@@ -19,6 +20,7 @@ import {
   toInput,
   type FormState,
 } from "./form-state";
+import { LimitDialog } from "./limit-dialog";
 import {
   errorBorderClass,
   FieldError,
@@ -92,6 +94,8 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
   const id = useId();
   const router = useRouter();
   const [form, setForm] = useState<FormState>(() => emptyForm(hydrated));
+  const limitDialogRef = useRef<HTMLDialogElement>(null);
+  const unitAddRef = useRef<HTMLButtonElement>(null);
 
   const outcome = splitBill(toInput(form));
   const result = outcome.ok ? outcome.result : null;
@@ -127,8 +131,14 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
     }));
   }
 
+  // 무료 한도(4호실)에서는 호실을 늘리지 않고 한도 창을 연다
   function addUnit() {
-    if (form.units.length >= FREE_UNIT_LIMIT) return;
+    if (form.units.length >= FREE_UNIT_LIMIT) {
+      limitDialogRef.current?.showModal();
+      track({ name: "unit_limit_hit", params: {} });
+      track({ name: "pricing_view", params: { source: "dialog" } });
+      return;
+    }
     const nextId = Math.max(...form.units.map((unit) => unit.id)) + 1;
     update({
       units: [...form.units, { id: nextId, name: "", prev: "", curr: "" }],
@@ -253,6 +263,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
         </ul>
         <button
           type="button"
+          ref={unitAddRef}
           data-ux-key={uxKeys.multiUnitUtilitySplitter01UnitAdd}
           onClick={addUnit}
           className="mt-3 h-11 w-full rounded-control border border-hairline bg-raised text-body font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-action"
@@ -289,6 +300,10 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
           />
         )}
       </BottomDock>
+      <LimitDialog
+        dialogRef={limitDialogRef}
+        onClose={() => unitAddRef.current?.focus()}
+      />
     </>
   );
 }
