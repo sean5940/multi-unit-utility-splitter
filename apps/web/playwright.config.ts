@@ -35,10 +35,13 @@ export default defineConfig({
     },
   ],
   webServer: {
-    // 정적 내보내기 산출물을 확장자 없는 주소(/notice·/pricing)로 연다
-    command: `npx serve out -l ${PORT} --no-clipboard --no-port-switching`,
+    // 인수 빌드(에뮬레이터 주소·시험 측정 ID 포함)를 만든 뒤 정적 내보내기 산출물을
+    // 확장자 없는 주소(/notice·/pricing)로 연다. 빌드를 여기서도 하는 까닭은 두 가지다.
+    // 하네스 task 검증은 준비 명령 없이 playwright test 만 부른다. 단위 게이트의
+    // npm run build 가 남긴 out 은 환경값이 빠진 판이라 그대로 열면 안 된다.
+    command: `npm run build:acceptance && npx serve out -l ${PORT} --no-clipboard --no-port-switching`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
-    timeout: 60_000,
+    timeout: 300_000,
   },
 });

@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   clearEmulatorDocuments,
-  listEmulatorDocuments,
-} from "./support/emulator";
+  emulatorEnabled,
+  readEmulatorDocuments,
+} from "../support/emulator";
 import {
   EVENT_SETTLE_MS,
   K,
@@ -14,7 +15,7 @@ import {
   fillVisible,
   trackAnalytics,
   type AnalyticsTracker,
-} from "./support/app";
+} from "../support/app";
 
 // 에뮬레이터 문서를 시험끼리 나눠 쓰지 않게 한 워커에서 차례로 돌린다.
 // mode "serial" 은 앞 시험이 지면 뒤 시험을 건너뛰어 TC 마다 판정이 나오지 않으므로
@@ -27,7 +28,8 @@ const INVALID_EMAIL_MESSAGE =
 let tracker: AnalyticsTracker;
 
 test.beforeEach(async ({ context }) => {
-  await clearEmulatorDocuments();
+  // 에뮬레이터 밖에서는 비우지 않는다. 준비가 예외로 지면 시험이 판정 없이 끝난다
+  if (emulatorEnabled()) await clearEmulatorDocuments();
   tracker = await trackAnalytics(context);
 });
 
@@ -40,8 +42,10 @@ async function openLimitDialog(page: Page) {
   return dialog;
 }
 
+// 에뮬레이터가 없거나 읽지 못하면 사유 문자열이 와서 문서 수·내용 기대가 진다
 async function preregistrationDocuments() {
-  const documents = await listEmulatorDocuments("preregistrations");
+  const documents = await readEmulatorDocuments("preregistrations");
+  if (typeof documents === "string") return documents;
   return documents.map((document) => ({
     email: document.fields.email?.stringValue,
     plan: document.fields.plan?.stringValue,
@@ -66,7 +70,7 @@ test("TC-multi-unit-utility-splitter-012 구독 시작에서 가격 화면으로
   await clickVisible(byKey(page, K.preregSubmit));
   await expect(byKey(page, K.preregError)).toHaveText(INVALID_EMAIL_MESSAGE);
   await expect(email).toBeFocused();
-  expect(await preregistrationDocuments()).toHaveLength(0);
+  expect(await preregistrationDocuments()).toEqual([]);
 
   await fillVisible(email, "owner@example.com");
   await clickVisible(byKey(page, K.preregSubmit));

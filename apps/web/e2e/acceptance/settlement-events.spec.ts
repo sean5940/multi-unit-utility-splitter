@@ -15,7 +15,7 @@ import {
   trackAnalytics,
   waitForSavedSettlement,
   type AnalyticsTracker,
-} from "./support/app";
+} from "../support/app";
 
 let tracker: AnalyticsTracker;
 

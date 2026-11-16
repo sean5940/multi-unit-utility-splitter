@@ -13,7 +13,7 @@ import {
   openNoticeWithTc001,
   trackAnalytics,
   type AnalyticsTracker,
-} from "./support/app";
+} from "../support/app";
 
 const REFERENCE_NOTE = "사설 계량기 눈금으로 나눈 참고 금액입니다.";
 

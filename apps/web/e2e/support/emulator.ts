@@ -2,5 +2,6 @@
 // vitest 쪽과 같은 도구를 다시 내보낸다(e2e 경로 안에서 import 하려는 것).
 export {
   clearEmulatorDocuments,
-  listEmulatorDocuments,
+  emulatorEnabled,
+  readEmulatorDocuments,
 } from "../../test/acceptance/support/emulator";

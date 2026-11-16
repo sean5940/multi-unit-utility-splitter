@@ -9,6 +9,15 @@ export function emulatorHost(): string {
   return process.env.FIRESTORE_EMULATOR_HOST ?? DEFAULT_EMULATOR_HOST;
 }
 
+// emulators:exec 안에서만 FIRESTORE_EMULATOR_HOST 가 있다.
+// 에뮬레이터 없이 돌면 준비 단계(beforeAll·beforeEach)가 네트워크를 부르지 않게
+// 이 값으로 가른다. 준비가 예외로 지면 시험이 skip 으로 남아 판정이 나오지 않는다.
+export function emulatorEnabled(): boolean {
+  return Boolean(process.env.FIRESTORE_EMULATOR_HOST);
+}
+
+export const NO_EMULATOR = "에뮬레이터 없음(FIRESTORE_EMULATOR_HOST 가 없다)";
+
 function documentsUrl(): string {
   return `http://${emulatorHost()}/v1/projects/${EMULATOR_PROJECT_ID}/databases/(default)/documents`;
 }
@@ -82,4 +91,17 @@ export async function listEmulatorDocuments(
   }
   const body = (await response.json()) as { documents?: EmulatorDocument[] };
   return body.documents ?? [];
+}
+
+// 시험 본문에서 문서를 셀 때 쓴다. 에뮬레이터가 없거나 읽지 못하면 예외 대신
+// 사유 문자열을 돌려줘 뒤따르는 기대(문서 수·내용)가 assertion 으로 지게 한다.
+export async function readEmulatorDocuments(
+  collection: string,
+): Promise<EmulatorDocument[] | string> {
+  if (!emulatorEnabled()) return NO_EMULATOR;
+  try {
+    return await listEmulatorDocuments(collection);
+  } catch (error) {
+    return `에뮬레이터 문서를 읽지 못함: ${String(error)}`;
+  }
 }

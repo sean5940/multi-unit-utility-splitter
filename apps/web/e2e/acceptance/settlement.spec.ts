@@ -8,7 +8,7 @@ import {
   fillVisible,
   trackAnalytics,
   waitForSavedSettlement,
-} from "./support/app";
+} from "../support/app";
 
 test.beforeEach(async ({ context }) => {
   await trackAnalytics(context);
