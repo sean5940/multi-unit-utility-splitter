@@ -1,0 +1,213 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  CONSENT_STORAGE_KEY,
+  CYCLE_RETURN_SENT_STORAGE_KEY,
+  FIRST_NOTICE_STORAGE_KEY,
+  getConsent,
+  maybeTrackCycleReturn,
+  setConsent,
+  subscribeConsent,
+  track,
+} from "./analytics";
+
+const MEASUREMENT_ID = "G-TEST123";
+const DAY_MS = 86_400_000;
+const FIRST_NOTICE_AT = new Date("2026-10-01T00:00:00.000Z");
+const CALC_START = {
+  name: "calc_start",
+  params: { utility: "electric", method: "proportional" },
+} as const;
+
+// window.dataLayer 를 읽거나 쓴 횟수를 센다
+function watchDataLayer() {
+  const touched = { count: 0 };
+  Object.defineProperty(window, "dataLayer", {
+    configurable: true,
+    get() {
+      touched.count += 1;
+      return undefined;
+    },
+    set() {
+      touched.count += 1;
+    },
+  });
+  return touched;
+}
+
+// gtag 로 쌓인 항목을 일반 배열로 바꿔 돌려준다
+function gtagCalls(): unknown[][] {
+  return (window.dataLayer ?? []).map((entry) =>
+    Array.from(entry as ArrayLike<unknown>),
+  );
+}
+
+function sentEvents(): unknown[][] {
+  return gtagCalls().filter((call) => call[0] === "event");
+}
+
+function gtagScripts(): HTMLScriptElement[] {
+  return Array.from(document.querySelectorAll("script")).filter((script) =>
+    script.src.startsWith("https://www.googletagmanager.com/gtag/js"),
+  );
+}
+
+function daysAfterFirstNotice(days: number): Date {
+  return new Date(FIRST_NOTICE_AT.getTime() + days * DAY_MS);
+}
+
+beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_GA4_MEASUREMENT_ID", MEASUREMENT_ID);
+  localStorage.clear();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  Reflect.deleteProperty(window, "dataLayer");
+  Reflect.deleteProperty(window, "gtag");
+  document.head.innerHTML = "";
+});
+
+describe("동의 값과 구독", () => {
+  test("동의 값은 granted 와 denied 만 읽고 그 밖의 값이나 빈 저장소는 null 이다", () => {
+    expect(getConsent()).toBeNull();
+
+    localStorage.setItem(CONSENT_STORAGE_KEY, "maybe");
+    expect(getConsent()).toBeNull();
+
+    setConsent("denied");
+    expect(getConsent()).toBe("denied");
+  });
+
+  test("동의를 바꾸면 구독한 쪽에 알리고 구독을 끊으면 알리지 않는다", () => {
+    const onChange = vi.fn();
+    const unsubscribe = subscribeConsent(onChange);
+
+    setConsent("granted");
+    expect(onChange).toHaveBeenCalledTimes(1);
+
+    unsubscribe();
+    setConsent("denied");
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("동의 전후 지표 전송", () => {
+  test("동의 전에 이벤트를 보내도 dataLayer 를 만지지 않고 gtag 스크립트도 싣지 않는다", () => {
+    const touched = watchDataLayer();
+
+    track(CALC_START);
+
+    expect(touched.count).toBe(0);
+    expect(gtagScripts()).toHaveLength(0);
+  });
+
+  test("거절한 뒤 이벤트를 보내도 dataLayer 를 만지지 않고 gtag 스크립트도 싣지 않는다", () => {
+    const touched = watchDataLayer();
+    setConsent("denied");
+
+    track(CALC_START);
+
+    expect(touched.count).toBe(0);
+    expect(gtagScripts()).toHaveLength(0);
+  });
+
+  test("동의한 뒤 이벤트를 보내면 dataLayer 에 이벤트 이름과 params 가 쌓인다", () => {
+    setConsent("granted");
+
+    track(CALC_START);
+
+    expect(sentEvents()).toEqual([
+      ["event", "calc_start", { utility: "electric", method: "proportional" }],
+    ]);
+  });
+
+  test("동의하면 측정 ID 로 구성한 gtag 스크립트를 한 번만 싣는다", () => {
+    setConsent("granted");
+    track(CALC_START);
+    track(CALC_START);
+
+    expect(gtagScripts().map((script) => script.src)).toEqual([
+      `https://www.googletagmanager.com/gtag/js?id=${MEASUREMENT_ID}`,
+    ]);
+    expect(gtagCalls().filter((call) => call[0] === "config")).toEqual([
+      ["config", MEASUREMENT_ID],
+    ]);
+  });
+
+  test("측정 ID 가 없으면 동의해도 dataLayer 를 만지지 않고 스크립트도 싣지 않는다", () => {
+    vi.stubEnv("NEXT_PUBLIC_GA4_MEASUREMENT_ID", "");
+    const touched = watchDataLayer();
+    setConsent("granted");
+
+    track(CALC_START);
+
+    expect(touched.count).toBe(0);
+    expect(gtagScripts()).toHaveLength(0);
+  });
+
+  test("동의로 gtag 를 켠 뒤 거절로 바꾸면 이벤트를 더 보내지 않는다", () => {
+    setConsent("granted");
+    setConsent("denied");
+
+    track(CALC_START);
+
+    expect(sentEvents()).toEqual([]);
+  });
+});
+
+describe("첫 안내문 뒤 다시 돌아온 계산(cycle_return)", () => {
+  beforeEach(() => {
+    localStorage.setItem(
+      FIRST_NOTICE_STORAGE_KEY,
+      FIRST_NOTICE_AT.toISOString(),
+    );
+    setConsent("granted");
+  });
+
+  test.each([
+    ["20일에 1밀리초 모자라면 보내지 않는다", 20 * DAY_MS - 1, []],
+    ["20일이 지났으면 20 으로 보낸다", 20 * DAY_MS, [20]],
+    ["40일을 채우고 하루가 덜 지났으면 40 으로 보낸다", 41 * DAY_MS - 1, [40]],
+    ["41일이 지났으면 보내지 않는다", 41 * DAY_MS, []],
+  ])("%s", (_title, elapsedMs, expectedDays) => {
+    maybeTrackCycleReturn(new Date(FIRST_NOTICE_AT.getTime() + elapsedMs));
+
+    expect(sentEvents()).toEqual(
+      expectedDays.map((days) => [
+        "event",
+        "cycle_return",
+        { days_since_first_notice: days },
+      ]),
+    );
+  });
+
+  test("한 번 보낸 뒤에는 기간 안이어도 다시 보내지 않는다", () => {
+    maybeTrackCycleReturn(daysAfterFirstNotice(25));
+    maybeTrackCycleReturn(daysAfterFirstNotice(26));
+
+    expect(sentEvents()).toEqual([
+      ["event", "cycle_return", { days_since_first_notice: 25 }],
+    ]);
+    expect(localStorage.getItem(CYCLE_RETURN_SENT_STORAGE_KEY)).not.toBeNull();
+  });
+
+  test("첫 안내문 시각이 없거나 날짜가 아니면 보내지 않는다", () => {
+    localStorage.removeItem(FIRST_NOTICE_STORAGE_KEY);
+    maybeTrackCycleReturn(daysAfterFirstNotice(25));
+
+    localStorage.setItem(FIRST_NOTICE_STORAGE_KEY, "어제");
+    maybeTrackCycleReturn(daysAfterFirstNotice(25));
+
+    expect(sentEvents()).toEqual([]);
+  });
+
+  test("거절한 뒤에는 보내지 않고 보냈다는 표지도 남기지 않는다", () => {
+    setConsent("denied");
+
+    maybeTrackCycleReturn(daysAfterFirstNotice(25));
+
+    expect(sentEvents()).toEqual([]);
+    expect(localStorage.getItem(CYCLE_RETURN_SENT_STORAGE_KEY)).toBeNull();
+  });
+});
