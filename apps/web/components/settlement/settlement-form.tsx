@@ -1,20 +1,39 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { currentMonth, formatThousands } from "../../lib/format";
-import { FREE_UNIT_LIMIT, type Method, type Utility } from "../../lib/split";
+import { currentMonth, formatThousands, formatWon } from "../../lib/format";
+import {
+  FREE_UNIT_LIMIT,
+  splitBill,
+  type Method,
+  type Utility,
+} from "../../lib/split";
 import { uxKeys } from "../../lib/ux-keys";
+import { BottomBar } from "./bottom-bar";
+import { BottomDock } from "./bottom-dock";
 import {
   BILL_TOTAL_MAX_DIGITS,
   READING_MAX_DIGITS,
   sanitizeDigits,
+  toInput,
   type FormState,
 } from "./form-state";
-import { UnitRow, type UnitField } from "./unit-row";
+import {
+  errorBorderClass,
+  FieldError,
+  UnitRow,
+  type UnitField,
+} from "./unit-row";
 
 const labelClass = "text-label font-medium text-ink-muted";
-const fieldClass =
-  "h-11 w-full rounded-control border border-hairline bg-raised px-3 text-body text-ink outline-none placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-action";
+const fieldBaseClass =
+  "h-11 w-full rounded-control bg-raised px-3 text-body text-ink outline-none placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-action";
+const fieldBorderClass = "border border-hairline";
+const fieldClass = `${fieldBaseClass} ${fieldBorderClass}`;
+
+const USAGE_SUM_ERROR =
+  "호실 사용량 합이 고지서 사용량보다 큽니다. 고지서의 사용량이나 호실 눈금을 다시 확인해 주세요.";
 
 const UTILITY_OPTIONS = [
   {
@@ -59,9 +78,34 @@ function emptyForm(hydrated: boolean): FormState {
   };
 }
 
+function hasAnyInput(form: FormState): boolean {
+  return (
+    form.billTotal !== "" ||
+    form.billUsage !== "" ||
+    form.units.some(
+      (unit) => unit.name !== "" || unit.prev !== "" || unit.curr !== "",
+    )
+  );
+}
+
 export function SettlementForm({ hydrated }: { hydrated: boolean }) {
   const id = useId();
+  const router = useRouter();
   const [form, setForm] = useState<FormState>(() => emptyForm(hydrated));
+
+  const outcome = splitBill(toInput(form));
+  const result = outcome.ok ? outcome.result : null;
+  const errors = outcome.ok ? [] : outcome.errors;
+  const decreasedUnits = new Set(
+    errors.flatMap((error) =>
+      error.kind === "reading_decreased" ? [error.unitIndex] : [],
+    ),
+  );
+  const usageSumExceeded = errors.some(
+    (error) => error.kind === "usage_sum_exceeds_bill",
+  );
+  const usageErrorId = `${id}-usage-error`;
+  const showBar = hasAnyInput(form);
 
   function update(patch: Partial<FormState>) {
     setForm((prev) => ({ ...prev, ...patch }));
@@ -154,6 +198,8 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
             autoComplete="off"
             value={form.billUsage}
             placeholder="공용분 분리 때"
+            aria-invalid={usageSumExceeded || undefined}
+            aria-describedby={usageSumExceeded ? usageErrorId : undefined}
             onChange={(event) =>
               update({
                 billUsage: sanitizeDigits(
@@ -162,8 +208,17 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
                 ),
               })
             }
-            className={`${fieldClass} text-right tabular-nums`}
+            className={`${fieldBaseClass} ${
+              usageSumExceeded ? errorBorderClass : fieldBorderClass
+            } text-right tabular-nums`}
           />
+          {usageSumExceeded && (
+            <FieldError
+              id={usageErrorId}
+              uxKey={uxKeys.multiUnitUtilitySplitter01UsageSumError}
+              message={USAGE_SUM_ERROR}
+            />
+          )}
         </div>
         <Segmented
           label="배분 방식"
@@ -189,6 +244,8 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
               index={index}
               unit={unit}
               canRemove={form.units.length > 1}
+              readingDecreased={decreasedUnits.has(index)}
+              result={result ? result.units[index] : null}
               onChange={(field, value) => changeUnit(unit.id, field, value)}
               onRemove={() => removeUnit(unit.id)}
             />
@@ -204,9 +261,34 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
         </button>
       </section>
 
+      {(decreasedUnits.size > 0 || usageSumExceeded) && (
+        <p className="mt-6 text-body text-ink">
+          표시한 칸을 고치면 호실 금액이 나옵니다.
+        </p>
+      )}
+      {result &&
+        result.commonAmount !== null &&
+        result.commonUsage !== null &&
+        result.commonPerUnit !== null && (
+          <p
+            data-ux-key={uxKeys.multiUnitUtilitySplitter01CommonShare}
+            className="mt-6 text-body text-ink tabular-nums"
+          >
+            {`공용분 ${formatWon(result.commonAmount)}(사용량 ${result.commonUsage})을 호실마다 ${formatWon(result.commonPerUnit)}씩 더했습니다.`}
+          </p>
+        )}
       <p className="mt-6 text-label text-ink-muted">
         사설 계량기 눈금으로 나눈 참고 금액입니다.
       </p>
+
+      <BottomDock>
+        {showBar && (
+          <BottomBar
+            total={result ? result.total : null}
+            onOpenNotice={() => router.push("/notice")}
+          />
+        )}
+      </BottomDock>
     </>
   );
 }

@@ -72,8 +72,14 @@
   --container-content: 30rem;
 }
 
+/* --dock-h 는 하단 고정 영역(bottom-dock.tsx)이 잰 높이다. 그만큼 비워 둬 고정 영역이 칸을 가리지 않게 한다 */
+html {
+  scroll-padding-bottom: var(--dock-h, 0px);
+}
+
 body {
   background: var(--canvas);
   color: var(--ink);
   font-family: var(--font-body);
+  padding-bottom: var(--dock-h, 0px);
 }
