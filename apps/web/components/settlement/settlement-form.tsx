@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { track } from "../../lib/analytics";
 import { currentMonth, formatThousands, formatWon } from "../../lib/format";
 import {
@@ -10,11 +10,19 @@ import {
   type Method,
   type Utility,
 } from "../../lib/split";
+import {
+  loadDraft,
+  loadSettlement,
+  nextMonthInput,
+  saveDraft,
+  saveSettlement,
+} from "../../lib/storage";
 import { uxKeys } from "../../lib/ux-keys";
 import { BottomBar } from "./bottom-bar";
 import { BottomDock } from "./bottom-dock";
 import {
   BILL_TOTAL_MAX_DIGITS,
+  fromInput,
   READING_MAX_DIGITS,
   sanitizeDigits,
   toInput,
@@ -80,6 +88,21 @@ function emptyForm(hydrated: boolean): FormState {
   };
 }
 
+// 같은 탭의 작성 중 입력(draft) → 저장된 정산 → 빈 상태 순으로 채운다.
+// 「다음 달 정산 시작」 은 화면을 열 때 저장된 정산이 있었을 때만 보인다
+function initialState(hydrated: boolean): {
+  form: FormState;
+  hasSaved: boolean;
+} {
+  if (!hydrated) return { form: emptyForm(false), hasSaved: false };
+  const saved = loadSettlement();
+  const stored = loadDraft() ?? saved;
+  return {
+    form: stored ? fromInput(stored) : emptyForm(true),
+    hasSaved: saved !== null,
+  };
+}
+
 function hasAnyInput(form: FormState): boolean {
   return (
     form.billTotal !== "" ||
@@ -93,7 +116,8 @@ function hasAnyInput(form: FormState): boolean {
 export function SettlementForm({ hydrated }: { hydrated: boolean }) {
   const id = useId();
   const router = useRouter();
-  const [form, setForm] = useState<FormState>(() => emptyForm(hydrated));
+  const [initial] = useState(() => initialState(hydrated));
+  const [form, setForm] = useState<FormState>(initial.form);
   const limitDialogRef = useRef<HTMLDialogElement>(null);
   const unitAddRef = useRef<HTMLButtonElement>(null);
 
@@ -110,6 +134,24 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
   );
   const usageErrorId = `${id}-usage-error`;
   const showBar = hasAnyInput(form);
+
+  // 서버 키 폼의 빈 값이 저장소를 덮지 않게 hydration 뒤에만 쓴다
+  useEffect(() => {
+    if (!hydrated) return;
+    const input = toInput(form);
+    saveDraft(input);
+    if (splitBill(input).ok) saveSettlement(input);
+  }, [hydrated, form]);
+
+  function startNextMonth() {
+    const saved = loadSettlement();
+    if (saved) setForm(fromInput(nextMonthInput(saved)));
+  }
+
+  function openNotice() {
+    saveSettlement(toInput(form));
+    router.push("/notice");
+  }
 
   function update(patch: Partial<FormState>) {
     setForm((prev) => ({ ...prev, ...patch }));
@@ -149,10 +191,22 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
     <>
       <header className="flex items-center justify-between gap-3">
         <h1 className="text-title font-bold">공과금 정산</h1>
+        {initial.hasSaved && (
+          <button
+            type="button"
+            data-ux-key={uxKeys.multiUnitUtilitySplitter01NextMonth}
+            onClick={startNextMonth}
+            className="h-11 shrink-0 rounded-control border border-hairline bg-raised px-4 text-body font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-action"
+          >
+            다음 달 정산 시작
+          </button>
+        )}
       </header>
-      <p className="mt-2 text-body text-ink-muted">
-        고지서 총액과 호실 눈금을 넣으면 호실별 금액이 나옵니다.
-      </p>
+      {!initial.hasSaved && (
+        <p className="mt-2 text-body text-ink-muted">
+          고지서 총액과 호실 눈금을 넣으면 호실별 금액이 나옵니다.
+        </p>
+      )}
 
       <section className="mt-6 flex flex-col gap-4 rounded-surface bg-raised p-4">
         <div className="flex flex-col gap-1">
@@ -296,7 +350,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
         {showBar && (
           <BottomBar
             total={result ? result.total : null}
-            onOpenNotice={() => router.push("/notice")}
+            onOpenNotice={openNotice}
           />
         )}
       </BottomDock>
