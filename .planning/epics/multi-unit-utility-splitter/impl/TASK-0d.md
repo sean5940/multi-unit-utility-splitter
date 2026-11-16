@@ -35,6 +35,7 @@ superseded-by: null
 |---|---|---|
 | 설치 트리에 `@firebase/app` 이 두 판 있어 `firebase/app` 으로 만든 앱에는 `firebase/firestore` 가 등록되지 않을 수 있다(A3) | TASK-2(사전 등록 구현) | `lib/preregister.ts` 를 채울 때 TC-012·020 이 `Service firestore is not available` 로 지면 의존 판을 맞춘다 |
 | 하네스 task 검증이 저장소 루트 `ultra.config.json` 의 `tc_runners` 를 쓰지 않고 실행기를 추론한다. 그래서 인수 시험이 에뮬레이터 없이 돈다(A12). 그 파일은 git 이 추적하지 않고 항목마다 `kind` 키가 없으며 `prepare` 가 bash 문자열이 아니라 목록이다(하네스 `task_checks.configured_runners`·`run_spec` 기준) | 사람(ultra.config.json 은 QA 쓰기 범위 밖) | TASK-2 검증 전에 `tc_runners` 항목에 `kind`(vitest·playwright)를 넣고 `prepare` 를 문자열로 바꾼 뒤 검증 worktree 가 그 파일을 보게 한다. 그러지 않으면 TC-011·012·013 이 구현 뒤에도 에뮬레이터 없음으로 진다 |
+| TASK-1 V2·V3 과 TASK-2 V2 의 손 명령이 옛 경로(`e2e/settlement.spec.ts` 등)를 적었다. Playwright 위치 인자는 경로 정규식이라 `e2e/acceptance/…` 와 맞지 않아 「No tests found」 가 난다(A10) | TASK-1·TASK-2 워커 | 손으로 돌릴 때 `e2e/acceptance/<파일>` 로 바꿔 부른다. 하네스 검증은 `e2e/acceptance` 를 찾으므로 영향이 없다 |
 
 ## 1. 가정·전제
 
@@ -82,6 +83,8 @@ superseded-by: null
 ## 6. 자가검증 기록
 
 ### batch 1
+
+(아래 `apps/web/e2e/*.spec.ts` 경로는 batch 2 에서 `apps/web/e2e/acceptance/` 로 옮겼다.)
 
 - 테스트:
   - `apps/web/test/acceptance/split.test.ts`: `TC-multi-unit-utility-splitter-002 splitBill 이 사용량 비례·균등 금액과 합계 불변식을 지킨다`, `TC-multi-unit-utility-splitter-003 splitBill 이 공용분 분리 금액을 낸다`, `TC-multi-unit-utility-splitter-005 splitBill 이 잘못된 눈금과 사용량 합 초과를 오류로 돌려준다`
