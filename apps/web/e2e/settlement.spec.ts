@@ -7,6 +7,7 @@ import {
   ensureUnitRows,
   fillVisible,
   trackAnalytics,
+  waitForSavedSettlement,
 } from "./support/app";
 
 test.beforeEach(async ({ context }) => {
@@ -124,6 +125,7 @@ test("TC-multi-unit-utility-splitter-015 탭을 닫고 다시 열어 다음 달 
   await expect(byKey(page, K.nextMonth)).toHaveCount(0);
   await enterTc001(page);
   await expect(byKey(page, K.resultAmount)).toHaveCount(3);
+  await waitForSavedSettlement(page);
   await page.close();
 
   const reopened = await context.newPage();

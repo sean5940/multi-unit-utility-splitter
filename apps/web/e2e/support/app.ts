@@ -6,6 +6,7 @@ import {
   type Locator,
   type Page,
 } from "@playwright/test";
+import { SETTLEMENT_STORAGE_KEY } from "../../lib/storage";
 import { uxKeys } from "../../lib/ux-keys";
 
 // 화면 요소는 data-ux-key 속성(uxKeys 상수 값)으로 찾는다
@@ -101,6 +102,16 @@ export async function enterTc001(page: Page): Promise<void> {
     await fillVisible(byKey(rows.nth(index), K.unitPrev), unit.prev);
     await fillVisible(byKey(rows.nth(index), K.unitCurr), unit.curr);
   }
+}
+
+// 탭을 닫기 전에 완결된 정산이 저장소에 써질 때까지 기다린다.
+// 저장이 렌더 뒤에 늦게 일어나는 구현에서 닫는 순간 저장을 잃지 않게 하려는 것이다.
+export async function waitForSavedSettlement(page: Page): Promise<void> {
+  await expect
+    .poll(() =>
+      page.evaluate((key) => localStorage.getItem(key), SETTLEMENT_STORAGE_KEY),
+    )
+    .not.toBeNull();
 }
 
 // TC-001 결과를 만들고 「안내문 만들기」 로 /notice 에 간다

@@ -13,6 +13,7 @@ import {
   newTrackedContext,
   readDataLayer,
   trackAnalytics,
+  waitForSavedSettlement,
   type AnalyticsTracker,
 } from "./support/app";
 
@@ -33,6 +34,7 @@ test("TC-multi-unit-utility-splitter-016 동의 뒤 첫 이번 달 눈금 입력
   await page.goto("/");
   await enterTc001(page);
   await expect(byKey(page, K.resultAmount)).toHaveCount(3);
+  await page.waitForTimeout(EVENT_SETTLE_MS);
   expect(await readDataLayer(page)).toBeUndefined();
   expect(tracker.blockedRequests).toHaveLength(0);
 
@@ -42,6 +44,7 @@ test("TC-multi-unit-utility-splitter-016 동의 뒤 첫 이번 달 눈금 입력
   await clickVisible(byKey(rejected.page, K.consentReject));
   await enterTc001(rejected.page);
   await expect(byKey(rejected.page, K.resultAmount)).toHaveCount(3);
+  await rejected.page.waitForTimeout(EVENT_SETTLE_MS);
   expect(await readDataLayer(rejected.page)).toBeUndefined();
   expect(rejected.tracker.blockedRequests).toHaveLength(0);
   await rejected.context.close();
@@ -55,6 +58,9 @@ test("TC-multi-unit-utility-splitter-016 동의 뒤 첫 이번 달 눈금 입력
   await expect
     .poll(() => eventParams(accepted.tracker, "calc_start").length)
     .toBe(1);
+  // 뒤늦게 둘째 calc_start 가 나지 않는지 한 번 더 기다려 본다
+  await accepted.page.waitForTimeout(EVENT_SETTLE_MS);
+  expect(eventParams(accepted.tracker, "calc_start")).toHaveLength(1);
   const [calcStart] = eventParams(accepted.tracker, "calc_start");
   expect(calcStart).toMatchObject({
     utility: "electric",
@@ -88,6 +94,7 @@ async function prepareSavedSettlement(
     FIRST_NOTICE_KEY,
     daysAgoIso(days),
   ] as const);
+  await waitForSavedSettlement(page);
   await page.close();
 }
 
@@ -111,7 +118,9 @@ test("TC-multi-unit-utility-splitter-017 첫 안내문 뒤 20~40일 사이에 �
   await expect
     .poll(() => eventParams(tracker, "cycle_return", firstReturn))
     .toEqual([{ days_since_first_notice: 25 }]);
-  expect(eventParams(tracker, "calc_start", firstReturn)).toHaveLength(1);
+  await expect
+    .poll(() => eventParams(tracker, "calc_start", firstReturn).length)
+    .toBe(1);
 
   // 같은 브라우저에서 다시 열어 눈금을 넣어도 다시 나지 않는다
   const secondReturn = await startNextMonthAndEnterOneReading(context);

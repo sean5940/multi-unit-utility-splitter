@@ -23,10 +23,14 @@ superseded-by: null
 - 만드는 것: vitest·Playwright 시험 설정, 에뮬레이터 비우기 전역 준비 두 개, 인수 시험 9개 파일(TC-001~020 각 한 테스트), 시험 준비 도구(`support/`) 셋.
 - 지금 판정할 것:
   - A1: task 2절은 `pricing.spec.ts` 를 `test.describe.configure({ mode: 'serial' })` 로 돌리라고 했지만 `mode: 'default'` 로 두었다. Playwright 의 serial 은 앞 시험이 지면 뒤 시험을 건너뛴다. 스텁 위에서 TC-012 가 지면 TC-019·020 이 실행되지 않아 V3「모두 실행되어 red」와 red-first 판정(skip 0건)을 어긴다. 순서는 설정의 `workers: 1`·`fullyParallel: false` 가 지키고 에뮬레이터 비우기는 각 테스트 앞(`beforeEach`)에서 그대로 한다.
-- 남은 위험: 인수 시험이 스텁 위에서는 대부분 첫 요소(`unit_row`·동의 띠)를 못 찾아 지므로 본문 뒤쪽 단언의 선택자·문구 오타는 구현 task 가 화면을 채운 뒤에야 드러난다.
+- 남은 위험:
+  - 인수 시험이 스텁 위에서는 대부분 첫 요소(`unit_row`·동의 띠)를 못 찾아 지므로 본문 뒤쪽 단언의 선택자·문구 오타는 구현 task 가 화면을 채운 뒤에야 드러난다.
+  - TC-001 하단 합계 「90,000원」 과 TC-006 「계산 전」 은 Key 가 없어 `getByText(…, { exact: true })` 로 찾는다. 구현이 「합계 90,000원」 을 한 노드로 그리면 진다. 화면 명세가 두 문구를 따로 적어 그대로 두었다.
+  - TC-009 의 PDF 쪽 수는 `/Type /Page` 개수로 센다. 스텁 위에서는 그 줄까지 가지 않아 실제 Chromium PDF 로 확인하지 못했다.
 
 | 미결 사안 | 대기처 | 필요한 조치 |
 |---|---|---|
+| 설치 트리에 `@firebase/app` 이 두 판 있어 `firebase/app` 으로 만든 앱에는 `firebase/firestore` 가 등록되지 않을 수 있다(A3) | TASK-2(사전 등록 구현) | `lib/preregister.ts` 를 채울 때 TC-012·020 이 `Service firestore is not available` 로 지면 의존 판을 맞춘다 |
 
 ## 1. 가정·전제
 
@@ -37,6 +41,7 @@ superseded-by: null
 - A5: vitest 는 `fileParallelism: false` 로 파일을 하나씩 돌린다. `preregister`·`rules` 가 같은 에뮬레이터 문서를 본다.
 - A6: 스텁이 값을 돌려주는 함수라(예외를 던지지 않는다) 호출을 감쌀 필요가 없었다. 화면 시험은 누르거나 채우기 전에 `expect(...).toBeVisible()` 을 먼저 걸어(`clickVisible`·`fillVisible`) 동작 시간 초과가 아니라 기대 실패로 지게 했다.
 - A7: 이벤트는 `context.addInitScript` 로 `window.dataLayer` 에 들어가는 항목을 시험 쪽에 기록한다. 전체 페이지 이동 뒤에도 앞 항목을 보려는 것이다. `googletagmanager.com` 요청은 모든 화면 시험의 `beforeEach` 에서 가로채 막는다.
+- A9: 자가 리뷰 지적을 받아 다섯 곳을 고쳤다. TC-013 에 컬렉션 목록 조회(`getDocs`) 거부를 더했다(단건 읽기만 막고 목록을 연 규칙도 잡으려는 것). TC-015·017 은 탭을 닫기 전에 `muus.settlement.v1` 저장을 기다린다. TC-016 의 「없다」 단언 앞과 `calc_start` 한 번 확인 뒤에 대기를 두었다. TC-017 의 `calc_start` 개수와 TC-018 의 `first_notice_at` 기록은 poll 로 본다. TC-011 은 파일 앞에서 에뮬레이터 문서를 비운다.
 - A8: 이 문서(`.planning/epics/**/impl/TASK-0d.md`)를 같은 PR 에 담는다. QA 워커 규칙이 이 경로를 task 소유로 본다. V6 대조에서는 `.planning/**` 를 뺀다.
 
 ## 2. 영향 파일
@@ -88,4 +93,5 @@ superseded-by: null
 - V3: `npx firebase-tools emulators:exec ... "cd apps/web && npm run build:acceptance && npx playwright test --reporter=list,json"` → 13 failed, 13건 모두 실행. 리포트의 실패 메시지 26줄(테스트마다 2줄)이 모두 `expect(locator)` 다(스텁 화면에 `unit_row`·동의 띠가 없어 `toBeVisible` 이 진다). webServer 기동 실패 0건. `apps/web/test-results/acceptance-e2e.json` 생성.
 - V4: V2·V3 을 같은 순서로 한 번 더 돌려 vitest `Tests 7 failed (7)`, Playwright `13 failed` 로 TC 별 판정이 같다. 뒤이은 `git status --short` 는 이 task 의 새 파일만 보이고 `firestore-debug.log`·`test-results` 는 나오지 않는다.
 - V5: 두 리포트의 테스트 이름 앞머리를 합치면 TC-001~020 이 하나씩이고(vitest 7 + Playwright 13 = 20) TC-021 은 없다.
+- 리뷰 반영(A9) 뒤: 게이트 래퍼 `GATE_VERIFY_RESULT=green checks=6`. V2 를 다시 돌려 `Tests 7 failed (7)`, 7건 모두 `AssertionError`(TC-013 은 `list: "denied"` 칸이 더해진 `toEqual` 불일치). V3 를 다시 돌려 13 failed, 모두 `expect(locator).toBeVisible()` 실패. 뒤이은 `git status --short` 는 이 task 파일 수정분만 보였다.
 - V6: 작업트리 변경은 `apps/web/vitest.config.ts`·`apps/web/playwright.config.ts`·`apps/web/test/acceptance/`·`apps/web/e2e/` 와 이 문서뿐이다. `apps/web/lib/`·`apps/web/app/`·`apps/web/package.json` 변경 없음.

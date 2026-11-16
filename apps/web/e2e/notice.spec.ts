@@ -129,9 +129,11 @@ test("TC-multi-unit-utility-splitter-018 문자 복사 성공과 PDF 인쇄에 n
   await expect
     .poll(() => eventParams(tracker, "notice_generate"))
     .toEqual([{ format: "sms", units: 3 }]);
-  expect(
-    await page.evaluate((key) => localStorage.getItem(key), FIRST_NOTICE_KEY),
-  ).not.toBeNull();
+  await expect
+    .poll(() =>
+      page.evaluate((key) => localStorage.getItem(key), FIRST_NOTICE_KEY),
+    )
+    .not.toBeNull();
 
   await clickVisible(byKey(page, K.noticePrint));
   await expect

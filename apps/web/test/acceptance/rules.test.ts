@@ -7,6 +7,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   getFirestore,
   serverTimestamp,
   terminate,
@@ -105,6 +106,8 @@ describe("Firestore 보안 규칙 인수 시험", () => {
         }),
       ),
       read: await attempt(() => getDoc(existing)),
+      // 단건 읽기만 막고 목록 조회를 열어 두는 규칙(이메일 전체 유출)도 잡는다
+      list: await attempt(() => getDocs(preregistrations)),
       update: await attempt(() => updateDoc(existing, { plan: "yearly" })),
       delete: await attempt(() => deleteDoc(existing)),
       otherCollection: await attempt(() =>
@@ -119,6 +122,7 @@ describe("Firestore 보안 규칙 인수 시험", () => {
       invalidEmail: "denied",
       email255: "denied",
       read: "denied",
+      list: "denied",
       update: "denied",
       delete: "denied",
       otherCollection: "denied",
