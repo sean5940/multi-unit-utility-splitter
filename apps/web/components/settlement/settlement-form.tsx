@@ -1,8 +1,19 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
-import { track } from "../../lib/analytics";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import {
+  getConsent,
+  maybeTrackCycleReturn,
+  subscribeConsent,
+  track,
+} from "../../lib/analytics";
 import { currentMonth, formatThousands, formatWon } from "../../lib/format";
 import {
   FREE_UNIT_LIMIT,
@@ -18,6 +29,7 @@ import {
   saveSettlement,
 } from "../../lib/storage";
 import { uxKeys } from "../../lib/ux-keys";
+import { ConsentBanner } from "../consent-banner";
 import { BottomBar } from "./bottom-bar";
 import { BottomDock } from "./bottom-dock";
 import {
@@ -120,6 +132,14 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
   const [form, setForm] = useState<FormState>(initial.form);
   const limitDialogRef = useRef<HTMLDialogElement>(null);
   const unitAddRef = useRef<HTMLButtonElement>(null);
+  // 이 화면을 연 뒤 이번 달 눈금을 사용자가 처음 바꿨는지. 동의 여부와 상관없이 켜서
+  // 동의 전에 시작한 계산을 동의 뒤에 다시 세지 않는다
+  const calcStartedRef = useRef(false);
+  const consent = useSyncExternalStore(
+    subscribeConsent,
+    getConsent,
+    () => undefined,
+  );
 
   const outcome = splitBill(toInput(form));
   const result = outcome.ok ? outcome.result : null;
@@ -133,7 +153,9 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
     (error) => error.kind === "usage_sum_exceeds_bill",
   );
   const usageErrorId = `${id}-usage-error`;
-  const showBar = hasAnyInput(form);
+  // 빈 첫 화면에서는 동의 띠만 보이고, 띠를 닫거나 무엇이든 넣으면 하단 바가 보인다
+  const consentDecided = consent === "granted" || consent === "denied";
+  const showBar = hasAnyInput(form) || consentDecided;
 
   // 서버 키 폼의 빈 값이 저장소를 덮지 않게 hydration 뒤에만 쓴다
   useEffect(() => {
@@ -157,7 +179,16 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
     setForm((prev) => ({ ...prev, ...patch }));
   }
 
+  // 불러오기·다음 달 채우기는 이 핸들러를 거치지 않으므로 calc_start 로 세지 않는다
   function changeUnit(unitId: number, field: UnitField, value: string) {
+    if (field === "curr" && !calcStartedRef.current) {
+      calcStartedRef.current = true;
+      track({
+        name: "calc_start",
+        params: { utility: form.utility, method: form.method },
+      });
+      maybeTrackCycleReturn();
+    }
     setForm((prev) => ({
       ...prev,
       units: prev.units.map((unit) =>
@@ -347,6 +378,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
       </p>
 
       <BottomDock>
+        <ConsentBanner />
         {showBar && (
           <BottomBar
             total={result ? result.total : null}
