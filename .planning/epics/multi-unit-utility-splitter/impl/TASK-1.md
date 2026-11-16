@@ -153,7 +153,7 @@ batch 를 끝낸 워커가 여기에 옮겨 적는다. 채팅으로만 보고하
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
 | 1 | V1(unit) 충족 · unit apps/web/lib/format.test.ts, 래퍼 `--only` green. V7(unit) 부분 충족(전체 래퍼는 batch 5 뒤 한 번). V1·V7 의 integration·static 행은 이 batch 배정 아님 | skip: graphify MCP 연결 끊김(`CONNECTION_CLOSED`). 기존 export 시그니처는 그대로이고 `formatThousands`·`currentMonth` 를 더했을 뿐이다 | `formatRatio` 를 `String(ratioPct)` 로 바꾸니 「소수 첫째 자리까지 고정해서 …」 가 red(`expected '33%' to be '33.0%'`), 원복 뒤 green | - 테스트: apps/web/lib/format.test.ts ← V1 — 케이스 6개 / 경계값 3·단위 변환 2·판정 순서 0·null 빈값 1·화면 동작 0<br>- 테스트 이름: 제목 6개 대조, 걸린 것 없음<br>- 케이스 판단: 시나리오 6개 = 케이스 6개, 1개 삭제 — `formatWon(0)` 은 Intl 기본 동작이라 어떤 변이도 못 물어 지웠다<br>- 주석 문체: 직역·의인화·자리 0건 |
-| 2 | | | | |
+| 2 | V1(unit) 충족 · unit apps/web/lib/split.test.ts, 래퍼 `--only` green(15개). V1(integration) 인수 `split.test.ts` TC-002·003·005 는 batch 3 뒤 인수 시험 한 번 실행으로 확인(결과는 batch 3 행·최종 보고). V7 은 전체 래퍼를 batch 5 뒤 한 번 돌려 닫는다 | skip: graphify MCP 연결 끊김(`CONNECTION_CLOSED`). `splitBill` 시그니처·타입은 그대로이고 스텁 본문만 채웠다 | 남은 원 받는 호실 비교를 `>` 에서 `>=` 로 바꾸니 「사용량이 같은 호실이 …」 와 「총액과 고지서 사용량이 상한값이어도 …」 2개가 red(받는 호실이 앞에서 뒤로 바뀜), 원복 뒤 green | - 테스트: apps/web/lib/split.test.ts ← V1 — 케이스 15개 / 경계값 6·단위 변환 1·판정 순서 5·null 빈값 3·화면 동작 0<br>- 테스트 이름: 제목 15개 대조, 걸린 것 없음<br>- 케이스 판단: 시나리오 15개 = 케이스 15개, 모두 V·결함 종류 대응. 금액을 숨기는 입력 6개는 같은 방향이지만 `incomplete` 판정식의 서로 다른 항(총액 0·총액 비어 있음·눈금 비어 있음·사용량 합 0·고지서 사용량 비어 있음·상한 초과)을 각각 하나만 보는 관측점이라 남겼다<br>- 주석 문체: 직역·의인화·자리 0건 |
 | 3 | | | | |
 | 4 | | | | |
 | 5 | | | | |
