@@ -18,6 +18,7 @@ import {
 import { currentMonth, formatThousands, formatWon } from "../../lib/format";
 import { consumeMoveoutReferral } from "../../lib/moveout-analytics";
 import { MOVEOUT_PATH } from "../../lib/moveout-notice";
+import { isSettlementMonthMissing } from "../../lib/settlement-file";
 import {
   FREE_UNIT_LIMIT,
   splitBill,
@@ -61,6 +62,9 @@ const fieldClass = `${fieldBaseClass} ${fieldBorderClass}`;
 
 const USAGE_SUM_ERROR =
   "호실 사용량 합이 고지서 사용량보다 큽니다. 고지서의 사용량이나 호실 눈금을 다시 확인해 주세요.";
+
+const MONTH_ERROR =
+  "정산 월이 비어 있어 파일로 내보내지 않았습니다. 정산 월을 넣고 다시 눌러 주세요.";
 
 const UTILITY_OPTIONS = [
   {
@@ -138,6 +142,9 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
   const [hasSaved, setHasSaved] = useState(initial.hasSaved);
   const limitDialogRef = useRef<HTMLDialogElement>(null);
   const unitAddRef = useRef<HTMLButtonElement>(null);
+  const monthRef = useRef<HTMLInputElement>(null);
+  // 정산 월이 빈 채 내보내기를 눌러 막혔는지. 올바른 달이 들어오면 끈다
+  const [monthBlocked, setMonthBlocked] = useState(false);
   // 이 화면을 연 뒤 이번 달 눈금을 사용자가 처음 바꿨는지. 동의 여부와 상관없이 켜서
   // 동의 전에 시작한 계산을 동의 뒤에 다시 세지 않는다.
   // 퇴실 페이지에서 넘어온 표지도 이때 한 번만 읽으므로 moveout_main_calc_start 도 같다
@@ -161,6 +168,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
     (error) => error.kind === "usage_sum_exceeds_bill",
   );
   const usageErrorId = `${id}-usage-error`;
+  const monthErrorId = `${id}-month-error`;
   // 빈 첫 화면에서는 동의 띠만 보이고, 띠를 닫거나 무엇이든 넣으면 하단 바가 보인다
   const consentDecided = consent === "granted" || consent === "denied";
   const showBar = hasAnyInput(form) || consentDecided;
@@ -176,11 +184,13 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
   function startNextMonth() {
     const saved = loadSettlement();
     if (saved) setForm(fromInput(nextMonthInput(saved)));
+    setMonthBlocked(false);
   }
 
   // 파일 내용으로 입력을 덮어쓰고 바로 저장한다. changeUnit 을 거치지 않아 calc_start 로 세지 않는다
   function importSettlement(input: SettlementInput) {
     setForm(fromInput(input));
+    setMonthBlocked(false);
     saveDraft(input);
     if (splitBill(input).ok) {
       saveSettlement(input);
@@ -196,6 +206,19 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
 
   function update(patch: Partial<FormState>) {
     setForm((prev) => ({ ...prev, ...patch }));
+  }
+
+  function blockExport() {
+    setMonthBlocked(true);
+    monthRef.current?.focus();
+  }
+
+  // 다시 비워도 문장을 되살리지 않는다. 막힘은 내보내기를 누른 순간에만 켠다
+  function changeMonth(month: string) {
+    update({ month });
+    if (!isSettlementMonthMissing({ ...currentInput, month })) {
+      setMonthBlocked(false);
+    }
   }
 
   // 불러오기·다음 달 채우기는 이 핸들러를 거치지 않으므로 calc_start 로 세지 않는다
@@ -258,7 +281,12 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
           고지서 총액과 호실 눈금을 넣으면 호실별 금액이 나옵니다.
         </p>
       )}
-      <SettlementFileBar input={currentInput} onImport={importSettlement} />
+      <SettlementFileBar
+        input={currentInput}
+        onImport={importSettlement}
+        onExportBlocked={blockExport}
+        exportDescribedBy={monthBlocked ? monthErrorId : undefined}
+      />
 
       <section className="mt-6 flex flex-col gap-4 rounded-surface bg-raised p-4">
         <div className="flex flex-col gap-1">
@@ -266,12 +294,17 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
             정산 월
           </label>
           <input
+            ref={monthRef}
             id={`${id}-month`}
             data-ux-key={uxKeys.multiUnitUtilitySplitterI201BillMonth}
             type="month"
             value={form.month}
-            onChange={(event) => update({ month: event.target.value })}
-            className={fieldClass}
+            aria-invalid={monthBlocked || undefined}
+            aria-describedby={monthBlocked ? monthErrorId : undefined}
+            onChange={(event) => changeMonth(event.target.value)}
+            className={`${fieldBaseClass} ${
+              monthBlocked ? errorBorderClass : fieldBorderClass
+            }`}
           />
         </div>
         <Segmented
@@ -280,6 +313,29 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
           value={form.utility}
           onSelect={(utility) => update({ utility })}
         />
+        {/* 정산 월·공과금 줄 아래. 묶음 사이 간격을 줄여 라벨과 칸 사이만큼 붙인다 */}
+        {monthBlocked && (
+          <p
+            id={monthErrorId}
+            role="alert"
+            data-ux-key={uxKeys.multiUnitUtilitySplitterI402MonthError}
+            className="-mt-3 flex gap-1.5 text-label text-error"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 20 20"
+              className="mt-px size-5 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.75}
+              strokeLinecap="round"
+            >
+              <circle cx="10" cy="10" r="7.25" />
+              <path d="M10 6.25v4.5M10 13.75v.01" />
+            </svg>
+            {MONTH_ERROR}
+          </p>
+        )}
         <div className="flex flex-col gap-1">
           <label htmlFor={`${id}-total`} className={labelClass}>
             고지서 총액(원)
