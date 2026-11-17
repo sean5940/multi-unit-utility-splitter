@@ -1,0 +1,447 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import {
+  getConsent,
+  maybeTrackCycleReturn,
+  subscribeConsent,
+  track,
+} from "../../lib/analytics";
+import { currentMonth, formatThousands, formatWon } from "../../lib/format";
+import {
+  FREE_UNIT_LIMIT,
+  splitBill,
+  type Method,
+  type Utility,
+} from "../../lib/split";
+import {
+  loadDraft,
+  loadSettlement,
+  nextMonthInput,
+  saveDraft,
+  saveSettlement,
+} from "../../lib/storage";
+import { uxKeys } from "../../lib/ux-keys";
+import { ConsentBanner } from "../consent-banner";
+import { BottomBar } from "./bottom-bar";
+import { BottomDock } from "./bottom-dock";
+import {
+  BILL_TOTAL_MAX_DIGITS,
+  fromInput,
+  READING_MAX_DIGITS,
+  sanitizeDigits,
+  toInput,
+  type FormState,
+} from "./form-state";
+import { LimitDialog } from "./limit-dialog";
+import {
+  errorBorderClass,
+  FieldError,
+  UnitRow,
+  type UnitField,
+} from "./unit-row";
+
+const labelClass = "text-label font-medium text-ink-muted";
+const fieldBaseClass =
+  "h-11 w-full rounded-control bg-raised px-3 text-body text-ink outline-none placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-action";
+const fieldBorderClass = "border border-hairline";
+const fieldClass = `${fieldBaseClass} ${fieldBorderClass}`;
+
+const USAGE_SUM_ERROR =
+  "호실 사용량 합이 고지서 사용량보다 큽니다. 고지서의 사용량이나 호실 눈금을 다시 확인해 주세요.";
+
+const UTILITY_OPTIONS = [
+  {
+    value: "electric",
+    label: "전기",
+    uxKey: uxKeys.multiUnitUtilitySplitter01UtilityElectric,
+  },
+  {
+    value: "water",
+    label: "수도",
+    uxKey: uxKeys.multiUnitUtilitySplitter01UtilityWater,
+  },
+] as const satisfies readonly SegmentOption<Utility>[];
+
+const METHOD_OPTIONS = [
+  {
+    value: "proportional",
+    label: "사용량 비례",
+    uxKey: uxKeys.multiUnitUtilitySplitter01MethodProportional,
+  },
+  {
+    value: "equal",
+    label: "균등",
+    uxKey: uxKeys.multiUnitUtilitySplitter01MethodEqual,
+  },
+  {
+    value: "common_split",
+    label: "공용분 분리",
+    uxKey: uxKeys.multiUnitUtilitySplitter01MethodCommon,
+  },
+] as const satisfies readonly SegmentOption<Method>[];
+
+// 서버 HTML 에는 오늘 날짜를 넣지 않는다. 정산 월은 hydration 뒤에 채운다
+function emptyForm(hydrated: boolean): FormState {
+  return {
+    month: hydrated ? currentMonth() : "",
+    utility: "electric",
+    method: "proportional",
+    billTotal: "",
+    billUsage: "",
+    units: [{ id: 1, name: "", prev: "", curr: "" }],
+  };
+}
+
+// 같은 탭의 작성 중 입력(draft) → 저장된 정산 → 빈 상태 순으로 채운다.
+// 「다음 달 정산 시작」 은 화면을 열 때 저장된 정산이 있었을 때만 보인다
+function initialState(hydrated: boolean): {
+  form: FormState;
+  hasSaved: boolean;
+} {
+  if (!hydrated) return { form: emptyForm(false), hasSaved: false };
+  const saved = loadSettlement();
+  const stored = loadDraft() ?? saved;
+  return {
+    form: stored ? fromInput(stored) : emptyForm(true),
+    hasSaved: saved !== null,
+  };
+}
+
+function hasAnyInput(form: FormState): boolean {
+  return (
+    form.billTotal !== "" ||
+    form.billUsage !== "" ||
+    form.units.some(
+      (unit) => unit.name !== "" || unit.prev !== "" || unit.curr !== "",
+    )
+  );
+}
+
+export function SettlementForm({ hydrated }: { hydrated: boolean }) {
+  const id = useId();
+  const router = useRouter();
+  const [initial] = useState(() => initialState(hydrated));
+  const [form, setForm] = useState<FormState>(initial.form);
+  const limitDialogRef = useRef<HTMLDialogElement>(null);
+  const unitAddRef = useRef<HTMLButtonElement>(null);
+  // 이 화면을 연 뒤 이번 달 눈금을 사용자가 처음 바꿨는지. 동의 여부와 상관없이 켜서
+  // 동의 전에 시작한 계산을 동의 뒤에 다시 세지 않는다
+  const calcStartedRef = useRef(false);
+  const consent = useSyncExternalStore(
+    subscribeConsent,
+    getConsent,
+    () => undefined,
+  );
+
+  const outcome = splitBill(toInput(form));
+  const result = outcome.ok ? outcome.result : null;
+  const errors = outcome.ok ? [] : outcome.errors;
+  const decreasedUnits = new Set(
+    errors.flatMap((error) =>
+      error.kind === "reading_decreased" ? [error.unitIndex] : [],
+    ),
+  );
+  const usageSumExceeded = errors.some(
+    (error) => error.kind === "usage_sum_exceeds_bill",
+  );
+  const usageErrorId = `${id}-usage-error`;
+  // 빈 첫 화면에서는 동의 띠만 보이고, 띠를 닫거나 무엇이든 넣으면 하단 바가 보인다
+  const consentDecided = consent === "granted" || consent === "denied";
+  const showBar = hasAnyInput(form) || consentDecided;
+
+  // 서버 키 폼의 빈 값이 저장소를 덮지 않게 hydration 뒤에만 쓴다
+  useEffect(() => {
+    if (!hydrated) return;
+    const input = toInput(form);
+    saveDraft(input);
+    if (splitBill(input).ok) saveSettlement(input);
+  }, [hydrated, form]);
+
+  function startNextMonth() {
+    const saved = loadSettlement();
+    if (saved) setForm(fromInput(nextMonthInput(saved)));
+  }
+
+  function openNotice() {
+    saveSettlement(toInput(form));
+    router.push("/notice");
+  }
+
+  function update(patch: Partial<FormState>) {
+    setForm((prev) => ({ ...prev, ...patch }));
+  }
+
+  // 불러오기·다음 달 채우기는 이 핸들러를 거치지 않으므로 calc_start 로 세지 않는다
+  function changeUnit(unitId: number, field: UnitField, value: string) {
+    if (field === "curr" && !calcStartedRef.current) {
+      calcStartedRef.current = true;
+      track({
+        name: "calc_start",
+        params: { utility: form.utility, method: form.method },
+      });
+      maybeTrackCycleReturn();
+    }
+    setForm((prev) => ({
+      ...prev,
+      units: prev.units.map((unit) =>
+        unit.id === unitId ? { ...unit, [field]: value } : unit,
+      ),
+    }));
+  }
+
+  function removeUnit(unitId: number) {
+    setForm((prev) => ({
+      ...prev,
+      units: prev.units.filter((unit) => unit.id !== unitId),
+    }));
+  }
+
+  // 무료 한도(4호실)에서는 호실을 늘리지 않고 한도 창을 연다
+  function addUnit() {
+    if (form.units.length >= FREE_UNIT_LIMIT) {
+      limitDialogRef.current?.showModal();
+      track({ name: "unit_limit_hit", params: {} });
+      track({ name: "pricing_view", params: { source: "dialog" } });
+      return;
+    }
+    const nextId = Math.max(...form.units.map((unit) => unit.id)) + 1;
+    update({
+      units: [...form.units, { id: nextId, name: "", prev: "", curr: "" }],
+    });
+  }
+
+  return (
+    <>
+      <header className="flex items-center justify-between gap-3">
+        <h1 className="text-title font-bold">공과금 정산</h1>
+        {initial.hasSaved && (
+          <button
+            type="button"
+            data-ux-key={uxKeys.multiUnitUtilitySplitter01NextMonth}
+            onClick={startNextMonth}
+            className="h-11 shrink-0 rounded-control border border-hairline bg-raised px-4 text-body font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-action"
+          >
+            다음 달 정산 시작
+          </button>
+        )}
+      </header>
+      {!initial.hasSaved && (
+        <p className="mt-2 text-body text-ink-muted">
+          고지서 총액과 호실 눈금을 넣으면 호실별 금액이 나옵니다.
+        </p>
+      )}
+
+      <section className="mt-6 flex flex-col gap-4 rounded-surface bg-raised p-4">
+        <div className="flex flex-col gap-1">
+          <label htmlFor={`${id}-month`} className={labelClass}>
+            정산 월
+          </label>
+          <input
+            id={`${id}-month`}
+            data-ux-key={uxKeys.multiUnitUtilitySplitter01BillMonth}
+            type="month"
+            value={form.month}
+            onChange={(event) => update({ month: event.target.value })}
+            className={fieldClass}
+          />
+        </div>
+        <Segmented
+          label="공과금"
+          options={UTILITY_OPTIONS}
+          value={form.utility}
+          onSelect={(utility) => update({ utility })}
+        />
+        <div className="flex flex-col gap-1">
+          <label htmlFor={`${id}-total`} className={labelClass}>
+            고지서 총액(원)
+          </label>
+          <input
+            id={`${id}-total`}
+            data-ux-key={uxKeys.multiUnitUtilitySplitter01BillTotal}
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            value={formatThousands(form.billTotal)}
+            onChange={(event) =>
+              update({
+                billTotal: sanitizeDigits(
+                  event.target.value,
+                  BILL_TOTAL_MAX_DIGITS,
+                ),
+              })
+            }
+            className={`${fieldClass} text-right tabular-nums`}
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label htmlFor={`${id}-usage`} className={labelClass}>
+            고지서 사용량
+          </label>
+          <input
+            id={`${id}-usage`}
+            data-ux-key={uxKeys.multiUnitUtilitySplitter01BillUsage}
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            value={form.billUsage}
+            placeholder="공용분 분리 때"
+            aria-invalid={usageSumExceeded || undefined}
+            aria-describedby={usageSumExceeded ? usageErrorId : undefined}
+            onChange={(event) =>
+              update({
+                billUsage: sanitizeDigits(
+                  event.target.value,
+                  READING_MAX_DIGITS,
+                ),
+              })
+            }
+            className={`${fieldBaseClass} ${
+              usageSumExceeded ? errorBorderClass : fieldBorderClass
+            } text-right tabular-nums`}
+          />
+          {usageSumExceeded && (
+            <FieldError
+              id={usageErrorId}
+              uxKey={uxKeys.multiUnitUtilitySplitter01UsageSumError}
+              message={USAGE_SUM_ERROR}
+            />
+          )}
+        </div>
+        <Segmented
+          label="배분 방식"
+          options={METHOD_OPTIONS}
+          value={form.method}
+          onSelect={(method) => update({ method })}
+        />
+      </section>
+
+      <section className="mt-6" aria-labelledby={`${id}-units`}>
+        <div className="flex items-center gap-2">
+          <h2 id={`${id}-units`} className="text-section font-bold">
+            호실
+          </h2>
+          <span className="rounded-full border border-hairline px-2.5 py-0.5 text-meta text-ink-muted">
+            무료로 4호실까지
+          </span>
+        </div>
+        <ul className="mt-3 divide-y divide-divider rounded-surface bg-raised">
+          {form.units.map((unit, index) => (
+            <UnitRow
+              key={unit.id}
+              index={index}
+              unit={unit}
+              canRemove={form.units.length > 1}
+              readingDecreased={decreasedUnits.has(index)}
+              result={result ? result.units[index] : null}
+              onChange={(field, value) => changeUnit(unit.id, field, value)}
+              onRemove={() => removeUnit(unit.id)}
+            />
+          ))}
+        </ul>
+        <button
+          type="button"
+          ref={unitAddRef}
+          data-ux-key={uxKeys.multiUnitUtilitySplitter01UnitAdd}
+          onClick={addUnit}
+          className="mt-3 h-11 w-full rounded-control border border-hairline bg-raised text-body font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-action"
+        >
+          호실 추가
+        </button>
+      </section>
+
+      {(decreasedUnits.size > 0 || usageSumExceeded) && (
+        <p className="mt-6 text-body text-ink">
+          표시한 칸을 고치면 호실 금액이 나옵니다.
+        </p>
+      )}
+      {result &&
+        result.commonAmount !== null &&
+        result.commonUsage !== null &&
+        result.commonPerUnit !== null && (
+          <p
+            data-ux-key={uxKeys.multiUnitUtilitySplitter01CommonShare}
+            className="mt-6 text-body text-ink tabular-nums"
+          >
+            {`공용분 ${formatWon(result.commonAmount)}(사용량 ${result.commonUsage})을 호실마다 ${formatWon(result.commonPerUnit)}씩 더했습니다.`}
+          </p>
+        )}
+      <p className="mt-6 text-label text-ink-muted">
+        사설 계량기 눈금으로 나눈 참고 금액입니다.
+      </p>
+
+      <BottomDock>
+        <ConsentBanner />
+        {showBar && (
+          <BottomBar
+            total={result ? result.total : null}
+            onOpenNotice={openNotice}
+          />
+        )}
+      </BottomDock>
+      <LimitDialog
+        dialogRef={limitDialogRef}
+        onClose={() => unitAddRef.current?.focus()}
+      />
+    </>
+  );
+}
+
+interface SegmentOption<T extends string> {
+  value: T;
+  label: string;
+  uxKey: string;
+}
+
+function Segmented<T extends string>({
+  label,
+  options,
+  value,
+  onSelect,
+}: {
+  label: string;
+  options: readonly SegmentOption<T>[];
+  value: T;
+  onSelect: (value: T) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <span id={id} className={labelClass}>
+        {label}
+      </span>
+      <div
+        role="group"
+        aria-labelledby={id}
+        className="flex gap-0.5 rounded-control bg-canvas p-0.5"
+      >
+        {options.map((option) => {
+          const selected = option.value === value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              data-ux-key={option.uxKey}
+              aria-pressed={selected}
+              onClick={() => onSelect(option.value)}
+              className={`h-11 min-w-0 flex-1 rounded-segment border px-2 text-body font-medium outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
+                selected
+                  ? "border-action bg-action text-on-action"
+                  : "border-hairline bg-raised text-ink"
+              }`}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
