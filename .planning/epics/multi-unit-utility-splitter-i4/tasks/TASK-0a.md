@@ -4,7 +4,7 @@ doc-type: task
 template-version: task/v1.0
 created: 2026-11-18
 last-reviewed: 2026-11-18
-status: todo
+status: done
 epic-key: multi-unit-utility-splitter-i4
 task-id: TASK-0a
 deps: []
@@ -18,6 +18,7 @@ input-docs:
 related: []
 supersedes: null
 superseded-by: null
+evidence: verify-multi-unit-utility-splitter-i4-TASK-0a-542566233997
 ---
 
 # TASK-0a: ADR-0004 6절 새 lib 시그니처 스텁과 이번 에픽 UX Key 상수 8개 더하기

@@ -35,8 +35,8 @@ python3 ~/.ai-config/scripts/task_index_sync.py verify multi-unit-utility-splitt
 
 | Task | 제목 | 상태 | 의존성 | 검증 항목 수 |
 |---|---|---|---|---|
-| [TASK-0a](./TASK-0a.md) | ADR-0004 6절 새 lib 시그니처 스텁과 이번 에픽 UX Key 상수 8개 더하기 | todo | _N/A_ | 6 |
-| [TASK-0c](./TASK-0c.md) | CI job 정의를 ADR-0004 7절 CIC-0013~0016 으로 바꾸기 | todo | _N/A_ | 5 |
+| [TASK-0a](./TASK-0a.md) | ADR-0004 6절 새 lib 시그니처 스텁과 이번 에픽 UX Key 상수 8개 더하기 | done | _N/A_ | 6 |
+| [TASK-0c](./TASK-0c.md) | CI job 정의를 ADR-0004 7절 CIC-0013~0016 으로 바꾸기 | done | _N/A_ | 5 |
 | [TASK-0d](./TASK-0d.md) | 4차 인수 시험 TC-i4-001~014 작성과 3차 인수 시험 세 자리 고치기 | todo | TASK-0a | 7 |
 | [TASK-0m](./TASK-0m.md) | 진입 웨이브 머지 게이트 | todo | TASK-0a, TASK-0c, TASK-0d | 2 |
 | [TASK-1](./TASK-1.md) | 퇴실 페이지 두 달 나눔·30일 고정 상한·날짜 글자 칸 검사·안내 문자·`span` 과 파생 이벤트(UX-i4-01) | todo | TASK-0m | 9 |
@@ -81,7 +81,7 @@ TASK-1 과 TASK-2 는 둘 다 TASK-0m 에만 기댄다. 영향 경로가 겹치�
 
 ### 열린 점
 
-- 상류 확인(테스트 계획): TC-i4-013(`moveout_view` 한 번)은 3차 동작 그대로라 TASK-0d 시점 코드에서도 green 일 수 있는데 테스트 계획은 `baseline: green` 을 달지 않았다. TASK-0d 의 red-first 검증이 이 TC 에서 막히면 task 글로 풀지 않고 S3 테스트 계획에 `baseline: green` 을 다는 상류 수정이 필요하다.
+- 재계획(2026-11-18): TASK-0d 가 TC-i4-013 green 으로 `needs_human` 에서 멈춰 S3 테스트 계획이 그 TC 에 `baseline: green` 을 달았다(새 git_blob `9dd08a9071950427e1e9114f73f6e59b70173c66`, TC-i4-011 의 범위 오류 입력 순서도 바뀜). 이 계획은 TASK-0d 의 목적·V3·N절과 context 사본(TASK-0d 2·3절 원문, TASK-1·2 의 해시)만 그 판에 맞췄고 TASK-0d 를 todo 로 되돌렸다(PR #24 를 이어 쓴다). 머지된 TASK-0a·0c 와 구현 task TASK-1·2 의 범위·V 는 그대로다. TASK-1 V3 의 TC-i4-013 green 은 처음부터 green 인 TC 가 계속 green 인지 보는 회귀 뜻이 된다.
 - 타입 변경의 단계 나눔: ADR-0004 6절은 `MoveoutError` 에서 `date_out_of_range` 를 없앤다. 지금 계산·화면·3차 단위 시험이 그 이름을 써서 TASK-0a 는 새 종류만 더하고 TASK-1 이 계산을 바꾸며 뺀다(TASK-1 V4 가 남지 않았는지 본다). `moveout_calc_complete` params 의 필수 `span` 때문에 TASK-0a 가 `moveout-calculator.tsx` 의 `track` 호출 한 줄에 `span: "one_month"` 를 더한다.
 - 정산 입력 화면 위치: ADR-0004 6절은 막힘 상태를 `apps/web/app/page.tsx` 에 적었지만 지금 `SettlementFileBar` 와 `i2.01.bill_month` 는 `apps/web/components/settlement/settlement-form.tsx` 에 있다. TASK-2 가 그 파일에 둔다.
 - 테스트 계획 N절 확인 요청: Product `pipeline.yaml` 의 `trace.test_roots` 가 인수 시험 루트 `apps/web/test/acceptance/`·`apps/web/e2e/` 를 잡는지 사람이 확인한다(1~3차 INDEX 와 같은 요청). 엔지니어 세션은 Product 를 쓰지 못한다.

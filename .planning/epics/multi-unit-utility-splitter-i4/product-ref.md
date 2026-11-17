@@ -1,9 +1,9 @@
 ---
 doc-type: product-ref
 product-project: multi-unit-utility-splitter
-product-commit: a92eb693922c4ae73624c9b5db460bb133ca673c
-approval: INDEX-multi-unit-utility-splitter-i4@d901da06de66764039b194caba567346eb760b3d
-approved-at: 2026-11-18T04:03:27+09:00
+product-commit: 332e6a66d5af35fcc70f92cdcdf891ab62e80ca9
+approval: INDEX-multi-unit-utility-splitter-i4@a2498813ddcf398ec25144632c300b323f66d703
+approved-at: 2026-11-18T05:58:25+09:00
 ---
 
 # multi-unit-utility-splitter-i4 Product 참조

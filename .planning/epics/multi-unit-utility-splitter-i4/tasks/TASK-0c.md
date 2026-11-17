@@ -4,7 +4,7 @@ doc-type: task
 template-version: task/v1.0
 created: 2026-11-18
 last-reviewed: 2026-11-18
-status: todo
+status: done
 epic-key: multi-unit-utility-splitter-i4
 task-id: TASK-0c
 deps: []
@@ -18,6 +18,7 @@ input-docs:
 related: []
 supersedes: null
 superseded-by: null
+evidence: verify-multi-unit-utility-splitter-i4-TASK-0c-2cad2940ae95
 ---
 
 # TASK-0c: CI job 정의를 ADR-0004 7절 CIC-0013~0016 으로 바꾸기

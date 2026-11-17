@@ -2,7 +2,7 @@
 
 워커는 Product 저장소를 읽지 못한다. 테스트 계획과 ADR 원문은 검색 색인에도 없다. 이 파일이 TASK-0d 가 따르는 원문의 사본이다. 인용 줄은 원문 그대로다. 화면 상태·보이는 문구·Key 표는 `../brief.md` 4.1·4.2절 사본을 본다. TASK-1·TASK-2 context 도 TC 원문으로 이 파일 2·3절을 가리킨다.
 
-- 원본: Product `epics/multi-unit-utility-splitter-i4/test-plan.md` (git_blob `fd71b0efcf41bc0b1df61ba3d5315b4a49f09fb4`)
+- 원본: Product `epics/multi-unit-utility-splitter-i4/test-plan.md` (git_blob `9dd08a9071950427e1e9114f73f6e59b70173c66`). 머리말 원문: 「`baseline: green` 은 TC-013 만 달고 `phase: post_deploy` 를 단 TC 는 없다(N절).」
 
 ## 1. 테스트 계획 1절 범위와 전략
 
@@ -79,7 +79,7 @@
 > ### TC-multi-unit-utility-splitter-i4-011 퇴실 몫이 보일 때 span 값마다 moveout_calc_complete 가 한 번 나고 두 달이면 moveout_calc_two_month 가 함께 난다
 > verifies: AC-multi-unit-utility-splitter-i4-006; oracle: integration; observes: EVT-multi-unit-utility-splitter-i4-01, EVT-multi-unit-utility-splitter-i4-03
 >
-> - 전제·동작·관측: 동의 뒤 `/moveout` 에 일수 기준 입력(당월 일수)을 넣으면 `i3.01.result_share` 가 「10,000원」 이고 `moveout_calc_complete` 가 한 번, params 가 `{ basis: 'days', utility: 'water', day_rule: 'actual', span: 'one_month' }` 이며 `moveout_calc_two_month` 는 없다. 이어서 `i3.01.start_date` 를 2026-11-21 로 바꾸면 `i3.01.result_share` 가 「20,333원」 이고 `moveout_calc_complete` 가 한 번 더(`{ basis: 'days', utility: 'water', day_rule: 'actual', span: 'two_month' }`), `moveout_calc_two_month` 가 한 번(`{ utility: 'water', day_rule: 'actual' }`) 나고, `sessionStorage['muus.moveout_calc.v1']` 에 시각이 있다. 그 뒤 `i3.01.dayrule_fixed30` 을 누르고 시작일을 2026-12-01 로 되돌려도 `moveout_calc_complete` 는 모두 두 개, `moveout_calc_two_month` 는 하나 그대로다. 새 페이지에서 일수 기준 입력의 시작일을 2026-10-31 로 넣거나 퇴실일을 2026-12-32 로 넣고 떠나면 두 이벤트가 없다. 3차 눈금 기준 입력은 `moveout_calc_complete` params 가 `{ basis: 'meter', utility: 'electric', span: 'one_month' }` 다. 동의 전 새 컨텍스트에서 두 달 기준 입력을 넣으면 이벤트 항목이 없고 `googletagmanager.com` 요청이 0건이며, 그 상태로 `[data-sdlc-consent=accept]` 를 누르면 그 순간 `moveout_calc_complete`(span two_month)와 `moveout_calc_two_month` 가 한 번씩 난다. 모든 params 에 「102호」·날짜·금액 값이 없다(Playwright). 근거: AC-multi-unit-utility-splitter-i4-006, EVT-multi-unit-utility-splitter-i4-01·03, MET-multi-unit-utility-splitter-i4-01·02, criteria.json 조기 중단 지표.
+> - 전제·동작·관측: 동의 뒤 `/moveout` 에 일수 기준 입력(당월 일수)을 넣으면 `i3.01.result_share` 가 「10,000원」 이고 `moveout_calc_complete` 가 한 번, params 가 `{ basis: 'days', utility: 'water', day_rule: 'actual', span: 'one_month' }` 이며 `moveout_calc_two_month` 는 없다. 이어서 `i3.01.start_date` 를 2026-11-21 로 바꾸면 `i3.01.result_share` 가 「20,333원」 이고 `moveout_calc_complete` 가 한 번 더(`{ basis: 'days', utility: 'water', day_rule: 'actual', span: 'two_month' }`), `moveout_calc_two_month` 가 한 번(`{ utility: 'water', day_rule: 'actual' }`) 나고, `sessionStorage['muus.moveout_calc.v1']` 에 시각이 있다. 그 뒤 `i3.01.dayrule_fixed30` 을 누르고 시작일을 2026-12-01 로 되돌려도 `moveout_calc_complete` 는 모두 두 개, `moveout_calc_two_month` 는 하나 그대로다. 새 페이지에서 `i3.01.start_date` 에 2026-10-31 을 먼저 넣은 뒤(자동 채움이 2026-12-01 로 결과를 먼저 내지 않게) 나머지 일수 기준 입력을 넣거나, 퇴실일을 2026-12-32 로 넣고 떠나면 두 이벤트가 없다. 3차 눈금 기준 입력은 `moveout_calc_complete` params 가 `{ basis: 'meter', utility: 'electric', span: 'one_month' }` 다. 동의 전 새 컨텍스트에서 두 달 기준 입력을 넣으면 이벤트 항목이 없고 `googletagmanager.com` 요청이 0건이며, 그 상태로 `[data-sdlc-consent=accept]` 를 누르면 그 순간 `moveout_calc_complete`(span two_month)와 `moveout_calc_two_month` 가 한 번씩 난다. 모든 params 에 「102호」·날짜·금액 값이 없다(Playwright). 근거: AC-multi-unit-utility-splitter-i4-006, EVT-multi-unit-utility-splitter-i4-01·03, MET-multi-unit-utility-splitter-i4-01·02, criteria.json 조기 중단 지표.
 >
 > ### TC-multi-unit-utility-splitter-i4-012 두 달 계산 뒤 복사 성공에는 moveout_notice_copy 와 moveout_two_month_notice_copy 가 함께 나고 한 달 계산만 한 복사에는 앞의 것만 난다
 > verifies: AC-multi-unit-utility-splitter-i4-005; oracle: integration; observes: EVT-multi-unit-utility-splitter-i4-02, EVT-multi-unit-utility-splitter-i4-05
@@ -87,7 +87,7 @@
 > - 전제·동작·관측: 클립보드 권한을 준 컨텍스트에서 동의 뒤 `/moveout` 에 두 달 기준 입력(당월 일수)을 넣고 `i3.01.notice_copy` 를 누르면 `moveout_notice_copy` 와 `moveout_two_month_notice_copy` 가 한 번씩 나고 params 가 둘 다 `{ basis: 'days', utility: 'water', day_rule: 'actual' }` 이다(`span` 칸 없음). 새 페이지에서 일수 기준 입력(한 달)만 넣고 복사하면 `moveout_notice_copy` 만 한 번 나고 `moveout_two_month_notice_copy` 는 없다. 같은 페이지 보기에서 두 달 계산을 본 뒤 시작일을 2026-12-01 로 되돌리고 복사하면 두 이벤트가 함께 난다(같은 페이지 보기에서 `moveout_calc_two_month` 를 이미 보냄, ADR-0004 2절). `writeText` 가 reject 하는 새 컨텍스트에서 동의 뒤 두 달 기준 입력으로 복사하면 두 이벤트 모두 없다. 동의 전 새 컨텍스트에서 두 달 기준 입력으로 복사한 뒤 동의하면 두 복사 이벤트는 없다(Playwright). 근거: EVT-multi-unit-utility-splitter-i4-02·05, MET-multi-unit-utility-splitter-i4-02.
 >
 > ### TC-multi-unit-utility-splitter-i4-013 퇴실 페이지 노출에 moveout_view 가 3차 그대로 한 번 난다
-> verifies: AC-multi-unit-utility-splitter-i4-001; oracle: integration; observes: EVT-multi-unit-utility-splitter-i4-04
+> verifies: AC-multi-unit-utility-splitter-i4-001; oracle: integration; observes: EVT-multi-unit-utility-splitter-i4-04; baseline: green
 >
 > - 전제·동작·관측: 동의를 마친 컨텍스트에서 `/moveout` 을 열면 `moveout_view` 가 params 없이 한 번 나고, 두 달 기준 입력을 넣고 기준 일수를 바꿔도 더 나지 않는다. 동의 전 새 컨텍스트에서 열면 이벤트 항목이 없고 `[data-sdlc-consent=accept]` 를 누르는 순간 `moveout_view` 가 한 번 난다. 거절(`i2.01.consent_reject`)한 새 컨텍스트에서는 끝까지 없다(Playwright). S6 스모크가 load 로 확인하는 이벤트다. 근거: EVT-multi-unit-utility-splitter-i4-04, analytics-spec N절.
 >
@@ -95,6 +95,10 @@
 > verifies: AC-multi-unit-utility-splitter-i4-006; oracle: integration; observes: EVT-multi-unit-utility-splitter-i4-06
 >
 > - 전제·동작·관측: 동의 뒤 `/moveout` 에 일수 기준 입력을 넣어 `moveout_calc_complete` 가 난 다음 `i3.01.pricing_link` 를 누르면 `/pricing?source=moveout` 에서 `pricing_view`(`{ source: 'moveout' }`)·`moveout_pricing_view`·`moveout_calc_pricing_view`(params 없음)가 한 번씩 난다. 결과를 내지 않은 새 컨텍스트에서 동의 뒤 `/moveout` 의 `i3.01.pricing_link` 를 누르면 `pricing_view`·`moveout_pricing_view` 는 나지만 `moveout_calc_pricing_view` 는 없다. `addInitScript` 로 `sessionStorage['muus.moveout_calc.v1']` 에 31분 전 시각을 넣은 새 컨텍스트에서 동의 뒤 `/pricing?source=moveout` 을 열어도 없고, 29분 전 시각을 넣으면 한 번 난다. `/pricing` 을 source 없이 연 화면은 표지가 있어도 없다(페이지 이동을 넘어 모은 dataLayer, Playwright). `hasRecentMoveoutCalc(now)` 는 표지가 없으면 false, `markMoveoutCalc(t)` 뒤 now=t+29분이면 true, t+31분이면 false 이고 표지를 지우지 않는다(vitest, 같은 시험 파일). 근거: EVT-multi-unit-utility-splitter-i4-06, MET-multi-unit-utility-splitter-i4-03, ADR-0004 2절 「지표」·6절.
+
+테스트 계획 N절의 `baseline: green` 원문:
+
+> - `baseline: green` 은 TC-013 하나다: `moveout_view` 는 3차 동작 그대로 한 번 나는지 보는 TC 라 구현 전에도 green 이다(3차 동작 보존 확인). 나머지는 두 달 나눔·상한·날짜 꼴 오류·새 오류 Key·`span`·파생 이벤트·정산 월 막힘이 모두 새 동작이라 구현 전에는 red 다. TC-002 의 한 달 결과와 TC-009 뒤쪽(정산 월이 있는 내보내기·불러오기)은 지금도 맞지만 같은 TC 의 새 단언과 함께 red 다. TC-010 도 `isSettlementMonthMissing` 이 새 심볼이라 red 다.
 
 ## 4. 테스트 계획 4절 실행 환경과 5절 회귀 보존
 
