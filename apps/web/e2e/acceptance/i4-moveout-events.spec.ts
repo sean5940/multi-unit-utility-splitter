@@ -337,9 +337,10 @@ test("TC-multi-unit-utility-splitter-i4-012 두 달 계산 뒤 복사 성공에�
   await expect(byKey(early.page, K3.noticeCopied)).toBeVisible();
   expect(allEvents(early.tracker)).toEqual([]);
   await acceptConsent(early.page);
+  // 수락이 반영됐는지 기다리는 자리다. 한 달 결과를 거친 입력이라 완료 이벤트 수는 span 마다 1건씩일 수 있어 세지 않는다(TC-011 몫)
   await expect
     .poll(() => eventParams(early.tracker, "moveout_calc_complete").length)
-    .toBe(1);
+    .toBeGreaterThan(0);
   await early.page.waitForTimeout(EVENT_SETTLE_MS);
   expect(eventParams(early.tracker, "moveout_notice_copy")).toHaveLength(0);
   expect(
