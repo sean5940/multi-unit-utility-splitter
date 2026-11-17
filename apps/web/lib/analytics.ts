@@ -34,20 +34,24 @@ declare global {
 
 const consentListeners = new Set<() => void>();
 
+// 저장소에 쓰지 못한 방문에서 고른 값이다. 이 값이 없으면 동의 띠가 닫히지 않는다
+let unsavedConsent: Consent | null = null;
+
 export function getConsent(): Consent | null {
   try {
     const value = localStorage.getItem(CONSENT_STORAGE_KEY);
-    return value === "granted" || value === "denied" ? value : null;
+    return value === "granted" || value === "denied" ? value : unsavedConsent;
   } catch {
-    return null;
+    return unsavedConsent;
   }
 }
 
 export function setConsent(consent: Consent): void {
   try {
     localStorage.setItem(CONSENT_STORAGE_KEY, consent);
+    unsavedConsent = null;
   } catch {
-    // 저장하지 못해도 이번 방문의 지표 전송 여부는 아래에서 정해진다
+    unsavedConsent = consent;
   }
   loadGtag();
   consentListeners.forEach((listener) => listener());

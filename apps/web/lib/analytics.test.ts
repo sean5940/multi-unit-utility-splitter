@@ -79,6 +79,23 @@ describe("동의 값과 구독", () => {
     expect(getConsent()).toBe("denied");
   });
 
+  test("저장소에 쓰지 못해도 이번 방문에서 고른 동의 값을 돌려준다", () => {
+    const setItem = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new DOMException("쓰기 거부", "SecurityError");
+      });
+
+    try {
+      setConsent("denied");
+      expect(getConsent()).toBe("denied");
+    } finally {
+      // 모듈에 남은 값을 저장에 성공한 호출로 비운다
+      setItem.mockRestore();
+      setConsent("denied");
+    }
+  });
+
   test("동의를 바꾸면 구독한 쪽에 알리고 구독을 끊으면 알리지 않는다", () => {
     const onChange = vi.fn();
     const unsubscribe = subscribeConsent(onChange);
