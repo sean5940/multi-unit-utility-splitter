@@ -1,4 +1,4 @@
-# ADR-0003 7절 CI 체크(CIC-0009~0012) job 정의. 2차 job 넷을 이 넷으로 바꿨다(ADR-0003 N절).
+# ADR-0004 7절 CI 체크(CIC-0013~0016) job 정의. 앞 차수 job 넷을 이 넷으로 바꿨다(ADR-0004 N절).
 # GitHub Actions 로 돌리지 않는다. 하네스가 필수 job 을 로컬(macOS)에서 이 파일을 읽어 돌린다(ADR-0049).
 # run: 단계는 저장소 루트에서 그대로 도는 명령이고 ultra.config.json 의 gates 와 글자 그대로 같다.
 # uses: 단계는 로컬 실행이 건너뛴다. 런타임 판은 루트 .tool-versions 가 정본이다.
@@ -8,8 +8,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  cic-0009-static:
-    name: CIC-0009 의존성 설치와 웹 정적 검사(lint·타입)
+  cic-0013-static:
+    name: CIC-0013 의존성 설치와 웹 정적 검사(lint·타입)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,8 +23,8 @@ jobs:
       - name: 타입 검사
         run: cd apps/web && npx tsc --noEmit
 
-  cic-0010-unit:
-    name: CIC-0010 단위 시험(인수 시험 제외)
+  cic-0014-unit:
+    name: CIC-0014 단위 시험(인수 시험 제외)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,8 +36,8 @@ jobs:
       - name: 단위 시험
         run: cd apps/web && npx vitest run --exclude 'test/acceptance/**' --exclude 'e2e/**' --reporter=default --reporter=json --outputFile.json=.ultra-test-report.json
 
-  cic-0011-build:
-    name: CIC-0011 정적 내보내기 빌드(개발·배포 두 꼴)
+  cic-0015-build:
+    name: CIC-0015 정적 내보내기 빌드(개발·배포 두 꼴)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -54,7 +54,7 @@ jobs:
   # 비필수 job. job id 에 acceptance 가 들어 필수 체크에서 빠진다.
   # 시험 단계 둘은 서로의 실패와 상관없이 둘 다 돈다. 빌드가 실패하면 둘 다 건너뛴다.
   acceptance:
-    name: CIC-0012 acceptance 인수 시험
+    name: CIC-0016 acceptance 인수 시험
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
