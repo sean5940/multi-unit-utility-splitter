@@ -1,4 +1,4 @@
-# ADR-0001 7절 CI 체크(CIC-0001~0004) job 정의.
+# ADR-0002 7절 CI 체크(CIC-0005~0008) job 정의. 1차 job 넷을 이 넷으로 바꿨다(ADR-0002 N절).
 # GitHub Actions 로 돌리지 않는다. 하네스가 필수 job 을 로컬(macOS)에서 이 파일을 읽어 돌린다(ADR-0049).
 # run: 단계는 저장소 루트에서 그대로 도는 명령이고 ultra.config.json 의 gates 와 글자 그대로 같다.
 # uses: 단계는 로컬 실행이 건너뛴다. 런타임 판은 루트 .tool-versions 가 정본이다.
@@ -8,8 +8,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  cic-0001-static:
-    name: CIC-0001 웹 정적 검사(lint·타입)
+  cic-0005-static:
+    name: CIC-0005 의존성 설치와 웹 정적 검사(lint·타입)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,8 +23,8 @@ jobs:
       - name: 타입 검사
         run: cd apps/web && npx tsc --noEmit
 
-  cic-0002-unit:
-    name: CIC-0002 단위 시험(인수 시험 제외)
+  cic-0006-unit:
+    name: CIC-0006 단위 시험(인수 시험 제외)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,8 +36,8 @@ jobs:
       - name: 단위 시험
         run: cd apps/web && npx vitest run --exclude 'test/acceptance/**' --exclude 'e2e/**' --reporter=default --reporter=json --outputFile.json=.ultra-test-report.json
 
-  cic-0003-build:
-    name: CIC-0003 정적 내보내기 빌드
+  cic-0007-build:
+    name: CIC-0007 정적 내보내기 빌드(개발·배포 두 꼴)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -46,12 +46,15 @@ jobs:
           node-version-file: .tool-versions
       - name: 의존성 설치
         run: cd apps/web && npm ci --prefer-offline
-      - name: 정적 내보내기 빌드
+      - name: 정적 내보내기 빌드(개발)
         run: cd apps/web && npm run build
+      - name: 정적 내보내기 빌드(배포, release.json 의 S6 빌드 명령)
+        run: npm --prefix apps/web ci && npm --prefix apps/web run build
 
   # 비필수 job. job id 에 acceptance 가 들어 필수 체크에서 빠진다.
+  # 시험 단계 둘은 서로의 실패와 상관없이 둘 다 돈다. 빌드가 실패하면 둘 다 건너뛴다.
   acceptance:
-    name: CIC-0004 acceptance 인수 시험
+    name: CIC-0008 acceptance 인수 시험
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -64,8 +67,17 @@ jobs:
           java-version: '21'
       - name: 의존성 설치
         run: cd apps/web && npm ci --prefer-offline
-      - name: 인수 시험(Firestore 에뮬레이터 안에서)
-        run: npx firebase-tools emulators:exec --only firestore --project demo-multi-unit-utility-splitter "cd apps/web && NEXT_PUBLIC_PREREGISTER_EMULATOR_HOST=127.0.0.1:8080 npm run build && npx vitest run test/acceptance --reporter=default --reporter=json --outputFile.json=test-results/acceptance-vitest.json && PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/acceptance-e2e.json npx playwright test --reporter=list,json"
+      - name: build
+        id: build
+        run: cd apps/web && NEXT_PUBLIC_PREREGISTER_EMULATOR_HOST=127.0.0.1:8080 npm run build
+      - name: vitest-acceptance
+        id: vitest
+        if: always() && steps.build.outcome == 'success'
+        run: npx firebase-tools emulators:exec --only firestore --project demo-multi-unit-utility-splitter "cd apps/web && npx vitest run test/acceptance --reporter=default --reporter=json --outputFile.json=test-results/acceptance-vitest.json"
+      - name: playwright-acceptance
+        id: e2e
+        if: always() && steps.build.outcome == 'success'
+        run: npx firebase-tools emulators:exec --only firestore --project demo-multi-unit-utility-splitter "cd apps/web && PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/acceptance-e2e.json npx playwright test --reporter=list,json"
       - name: 인수 시험 리포트 올리기
         if: always()
         uses: actions/upload-artifact@v4
