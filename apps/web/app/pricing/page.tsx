@@ -49,7 +49,7 @@ const FEATURES = [
 export default function PricingPage() {
   return (
     <main className="mx-auto w-full max-w-content px-4 pt-6 pb-8">
-      <PricingView />
+      <PricingView plan={null} />
       <Link
         href="/"
         data-ux-key={uxKeys.multiUnitUtilitySplitter03PricingBack}

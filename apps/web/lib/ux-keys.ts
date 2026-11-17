@@ -1,6 +1,8 @@
-// 화면 요소를 가리키는 UX Key 46개. 값은 brief 의 UXKEY 표에서 `uxkey:` 를 뗀 문자열이다.
+// 화면 요소를 가리키는 UX Key. 1차 46개와 이번 에픽 53개를 함께 둔다.
+// 값은 brief 의 UXKEY 표에서 `uxkey:` 를 뗀 문자열이다.
 // 이름은 값에서 `ux.` 를 떼고 `.`·`_` 로 나눠 camelCase 로 잇는다.
 export const uxKeys = {
+  // 1차 Key 46개. TASK-2 가 지운다(끝 상태는 이번 에픽 이름만 둔다)
   // UX-01 정산 입력·계산 (30)
   multiUnitUtilitySplitter01NextMonth:
     "ux.multi_unit_utility_splitter.01.next_month",
@@ -98,4 +100,116 @@ export const uxKeys = {
     "ux.multi_unit_utility_splitter.03.prereg_offline",
   multiUnitUtilitySplitter03PreregDone:
     "ux.multi_unit_utility_splitter.03.prereg_done",
+
+  // UX-i2-01 정산 입력·계산 (35)
+  multiUnitUtilitySplitterI201NextMonth:
+    "ux.multi_unit_utility_splitter_i2.01.next_month",
+  multiUnitUtilitySplitterI201FileExport:
+    "ux.multi_unit_utility_splitter_i2.01.file_export",
+  multiUnitUtilitySplitterI201FileImport:
+    "ux.multi_unit_utility_splitter_i2.01.file_import",
+  multiUnitUtilitySplitterI201ImportDone:
+    "ux.multi_unit_utility_splitter_i2.01.import_done",
+  multiUnitUtilitySplitterI201ImportError:
+    "ux.multi_unit_utility_splitter_i2.01.import_error",
+  multiUnitUtilitySplitterI201BillMonth:
+    "ux.multi_unit_utility_splitter_i2.01.bill_month",
+  multiUnitUtilitySplitterI201UtilityElectric:
+    "ux.multi_unit_utility_splitter_i2.01.utility_electric",
+  multiUnitUtilitySplitterI201UtilityWater:
+    "ux.multi_unit_utility_splitter_i2.01.utility_water",
+  multiUnitUtilitySplitterI201BillTotal:
+    "ux.multi_unit_utility_splitter_i2.01.bill_total",
+  multiUnitUtilitySplitterI201BillUsage:
+    "ux.multi_unit_utility_splitter_i2.01.bill_usage",
+  multiUnitUtilitySplitterI201MethodProportional:
+    "ux.multi_unit_utility_splitter_i2.01.method_proportional",
+  multiUnitUtilitySplitterI201MethodEqual:
+    "ux.multi_unit_utility_splitter_i2.01.method_equal",
+  multiUnitUtilitySplitterI201MethodCommon:
+    "ux.multi_unit_utility_splitter_i2.01.method_common",
+  multiUnitUtilitySplitterI201UnitRow:
+    "ux.multi_unit_utility_splitter_i2.01.unit_row",
+  multiUnitUtilitySplitterI201UnitName:
+    "ux.multi_unit_utility_splitter_i2.01.unit_name",
+  multiUnitUtilitySplitterI201UnitPrev:
+    "ux.multi_unit_utility_splitter_i2.01.unit_prev",
+  multiUnitUtilitySplitterI201UnitCurr:
+    "ux.multi_unit_utility_splitter_i2.01.unit_curr",
+  multiUnitUtilitySplitterI201UnitRemove:
+    "ux.multi_unit_utility_splitter_i2.01.unit_remove",
+  multiUnitUtilitySplitterI201ResultRow:
+    "ux.multi_unit_utility_splitter_i2.01.result_row",
+  multiUnitUtilitySplitterI201ResultRatio:
+    "ux.multi_unit_utility_splitter_i2.01.result_ratio",
+  multiUnitUtilitySplitterI201ResultAmount:
+    "ux.multi_unit_utility_splitter_i2.01.result_amount",
+  multiUnitUtilitySplitterI201CommonShare:
+    "ux.multi_unit_utility_splitter_i2.01.common_share",
+  multiUnitUtilitySplitterI201UnitAdd:
+    "ux.multi_unit_utility_splitter_i2.01.unit_add",
+  multiUnitUtilitySplitterI201ReadingError:
+    "ux.multi_unit_utility_splitter_i2.01.reading_error",
+  multiUnitUtilitySplitterI201UsageSumError:
+    "ux.multi_unit_utility_splitter_i2.01.usage_sum_error",
+  multiUnitUtilitySplitterI201TotalAmount:
+    "ux.multi_unit_utility_splitter_i2.01.total_amount",
+  multiUnitUtilitySplitterI201NoticeOpen:
+    "ux.multi_unit_utility_splitter_i2.01.notice_open",
+  multiUnitUtilitySplitterI201ConsentReject:
+    "ux.multi_unit_utility_splitter_i2.01.consent_reject",
+  multiUnitUtilitySplitterI201ConsentAccept:
+    "ux.multi_unit_utility_splitter_i2.01.consent_accept",
+  multiUnitUtilitySplitterI201LimitDialog:
+    "ux.multi_unit_utility_splitter_i2.01.limit_dialog",
+  multiUnitUtilitySplitterI201LimitPriceMonthly:
+    "ux.multi_unit_utility_splitter_i2.01.limit_price_monthly",
+  multiUnitUtilitySplitterI201LimitPriceYearly:
+    "ux.multi_unit_utility_splitter_i2.01.limit_price_yearly",
+  multiUnitUtilitySplitterI201LimitStartMonthly:
+    "ux.multi_unit_utility_splitter_i2.01.limit_start_monthly",
+  multiUnitUtilitySplitterI201LimitStartYearly:
+    "ux.multi_unit_utility_splitter_i2.01.limit_start_yearly",
+  multiUnitUtilitySplitterI201LimitClose:
+    "ux.multi_unit_utility_splitter_i2.01.limit_close",
+
+  // UX-i2-02 세입자 안내문 (8)
+  multiUnitUtilitySplitterI202NoticeBack:
+    "ux.multi_unit_utility_splitter_i2.02.notice_back",
+  multiUnitUtilitySplitterI202NoticeCard:
+    "ux.multi_unit_utility_splitter_i2.02.notice_card",
+  multiUnitUtilitySplitterI202NoticeCopy:
+    "ux.multi_unit_utility_splitter_i2.02.notice_copy",
+  multiUnitUtilitySplitterI202NoticeCopied:
+    "ux.multi_unit_utility_splitter_i2.02.notice_copied",
+  multiUnitUtilitySplitterI202NoticeCopyError:
+    "ux.multi_unit_utility_splitter_i2.02.notice_copy_error",
+  multiUnitUtilitySplitterI202CopyFallback:
+    "ux.multi_unit_utility_splitter_i2.02.copy_fallback",
+  multiUnitUtilitySplitterI202NoticePrint:
+    "ux.multi_unit_utility_splitter_i2.02.notice_print",
+  multiUnitUtilitySplitterI202NoticeEmpty:
+    "ux.multi_unit_utility_splitter_i2.02.notice_empty",
+
+  // UX-i2-03 구독 안내와 출시 알림 신청 (10)
+  multiUnitUtilitySplitterI203PricingBack:
+    "ux.multi_unit_utility_splitter_i2.03.pricing_back",
+  multiUnitUtilitySplitterI203ComingSoon:
+    "ux.multi_unit_utility_splitter_i2.03.coming_soon",
+  multiUnitUtilitySplitterI203PlanSelected:
+    "ux.multi_unit_utility_splitter_i2.03.plan_selected",
+  multiUnitUtilitySplitterI203PlanMonthly:
+    "ux.multi_unit_utility_splitter_i2.03.plan_monthly",
+  multiUnitUtilitySplitterI203PlanYearly:
+    "ux.multi_unit_utility_splitter_i2.03.plan_yearly",
+  multiUnitUtilitySplitterI203PreregEmail:
+    "ux.multi_unit_utility_splitter_i2.03.prereg_email",
+  multiUnitUtilitySplitterI203PreregSubmit:
+    "ux.multi_unit_utility_splitter_i2.03.prereg_submit",
+  multiUnitUtilitySplitterI203PreregError:
+    "ux.multi_unit_utility_splitter_i2.03.prereg_error",
+  multiUnitUtilitySplitterI203PreregSaveError:
+    "ux.multi_unit_utility_splitter_i2.03.prereg_save_error",
+  multiUnitUtilitySplitterI203PreregDone:
+    "ux.multi_unit_utility_splitter_i2.03.prereg_done",
 } as const satisfies { readonly [id: string]: string };
