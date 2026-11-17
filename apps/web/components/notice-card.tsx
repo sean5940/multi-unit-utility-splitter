@@ -21,6 +21,8 @@ export function NoticeCard({ text, unitCount }: NoticeCardProps): JSX.Element {
   );
   // 두 번째 실패에도 글 칸을 다시 포커스·전체 선택하려고 실패 횟수를 센다
   const [failures, setFailures] = useState(0);
+  // 이미 완료 문구가 떠 있을 때 다시 성공해도 3초를 새로 세려고 성공 횟수를 센다
+  const [successes, setSuccesses] = useState(0);
   const fallbackRef = useRef<HTMLTextAreaElement>(null);
   const fallbackId = useId();
 
@@ -34,7 +36,7 @@ export function NoticeCard({ text, unitCount }: NoticeCardProps): JSX.Element {
     if (copyState !== "copied") return;
     const timer = setTimeout(() => setCopyState("idle"), COPIED_VISIBLE_MS);
     return () => clearTimeout(timer);
-  }, [copyState]);
+  }, [copyState, successes]);
 
   // 클립보드 쓰기는 클릭과 같은 동기 구간에서 시작해야 브라우저가 허락한다
   async function handleCopy() {
@@ -42,6 +44,7 @@ export function NoticeCard({ text, unitCount }: NoticeCardProps): JSX.Element {
     if (ok) {
       trackNoticeGenerate("sms", unitCount);
       setCopyState("copied");
+      setSuccesses((count) => count + 1);
     } else {
       setCopyState("failed");
       setFailures((count) => count + 1);

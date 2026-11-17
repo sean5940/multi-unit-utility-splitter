@@ -11,7 +11,7 @@ service cloud.firestore {
         && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
         && (request.resource.data.plan == null
           || request.resource.data.plan in ['monthly', 'yearly'])
-        && request.resource.data.createdAt is timestamp;
+        && request.resource.data.createdAt == request.time;
       allow read, update, delete: if false;
     }
 
