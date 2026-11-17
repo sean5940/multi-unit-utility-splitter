@@ -11,6 +11,7 @@ import {
 import { SETTLEMENT_STORAGE_KEY } from "../../lib/storage";
 import { uxKeys } from "../../lib/ux-keys";
 import { BASE_INPUT } from "../../test/acceptance/support/i2-base";
+import { DAYS_INPUT, METER_INPUT } from "../../test/acceptance/support/i3-base";
 
 // 화면 요소는 data-ux-key 속성(uxKeys 상수 값)으로 찾는다
 export const K = {
@@ -368,4 +369,85 @@ export function selectedPlanRow(page: Page, priceKey: string): Locator {
     .locator('[aria-current="true"]')
     .filter({ has: byKey(page, K.planSelected) })
     .filter({ has: byKey(page, priceKey) });
+}
+
+// 3차 퇴실 페이지·정산 입력 퇴실 링크 요소. 속성 이름은 Key 끝 이름을 camelCase 로 쓴 것이다
+export const K3 = {
+  mainLink: uxKeys.multiUnitUtilitySplitterI301MainLink,
+  unitName: uxKeys.multiUnitUtilitySplitterI301UnitName,
+  moveoutDate: uxKeys.multiUnitUtilitySplitterI301MoveoutDate,
+  utilityElectric: uxKeys.multiUnitUtilitySplitterI301UtilityElectric,
+  utilityWater: uxKeys.multiUnitUtilitySplitterI301UtilityWater,
+  utilityBoth: uxKeys.multiUnitUtilitySplitterI301UtilityBoth,
+  basisMeter: uxKeys.multiUnitUtilitySplitterI301BasisMeter,
+  basisDays: uxKeys.multiUnitUtilitySplitterI301BasisDays,
+  startDate: uxKeys.multiUnitUtilitySplitterI301StartDate,
+  dayruleActual: uxKeys.multiUnitUtilitySplitterI301DayruleActual,
+  dayruleFixed30: uxKeys.multiUnitUtilitySplitterI301DayruleFixed30,
+  dateError: uxKeys.multiUnitUtilitySplitterI301DateError,
+  utilityGroup: uxKeys.multiUnitUtilitySplitterI301UtilityGroup,
+  billTotal: uxKeys.multiUnitUtilitySplitterI301BillTotal,
+  billUsage: uxKeys.multiUnitUtilitySplitterI301BillUsage,
+  meterPrev: uxKeys.multiUnitUtilitySplitterI301MeterPrev,
+  meterMoveout: uxKeys.multiUnitUtilitySplitterI301MeterMoveout,
+  meterError: uxKeys.multiUnitUtilitySplitterI301MeterError,
+  monthShare: uxKeys.multiUnitUtilitySplitterI301MonthShare,
+  result: uxKeys.multiUnitUtilitySplitterI301Result,
+  resultEmpty: uxKeys.multiUnitUtilitySplitterI301ResultEmpty,
+  resultBlocked: uxKeys.multiUnitUtilitySplitterI301ResultBlocked,
+  resultUnitPrice: uxKeys.multiUnitUtilitySplitterI301ResultUnitPrice,
+  resultUsage: uxKeys.multiUnitUtilitySplitterI301ResultUsage,
+  resultDays: uxKeys.multiUnitUtilitySplitterI301ResultDays,
+  resultBasisDays: uxKeys.multiUnitUtilitySplitterI301ResultBasisDays,
+  resultShare: uxKeys.multiUnitUtilitySplitterI301ResultShare,
+  resultTotal: uxKeys.multiUnitUtilitySplitterI301ResultTotal,
+  referenceNote: uxKeys.multiUnitUtilitySplitterI301ReferenceNote,
+  noticePreview: uxKeys.multiUnitUtilitySplitterI301NoticePreview,
+  noticeEmpty: uxKeys.multiUnitUtilitySplitterI301NoticeEmpty,
+  noticeCopy: uxKeys.multiUnitUtilitySplitterI301NoticeCopy,
+  noticeCopied: uxKeys.multiUnitUtilitySplitterI301NoticeCopied,
+  noticeCopyError: uxKeys.multiUnitUtilitySplitterI301NoticeCopyError,
+  copyFallback: uxKeys.multiUnitUtilitySplitterI301CopyFallback,
+  subNotice: uxKeys.multiUnitUtilitySplitterI301SubNotice,
+  pricingLink: uxKeys.multiUnitUtilitySplitterI301PricingLink,
+  moveoutLink: uxKeys.multiUnitUtilitySplitterI302MoveoutLink,
+} as const;
+
+// 눈금 기준 입력(METER_INPUT)을 퇴실 페이지에 넣는다. moveout 을 주면 퇴실일 눈금만 바꾼다
+export async function enterMoveoutMeterInput(
+  page: Page,
+  options: { moveout?: string } = {},
+): Promise<void> {
+  const electric = METER_INPUT.meter.electric;
+  await fillVisible(byKey(page, K3.unitName), METER_INPUT.unitName);
+  await fillVisible(byKey(page, K3.moveoutDate), METER_INPUT.moveoutDate);
+  await clickVisible(byKey(page, K3.utilityElectric));
+  await clickVisible(byKey(page, K3.basisMeter));
+  await fillVisible(
+    byKey(page, K3.billTotal).first(),
+    String(electric.billTotal),
+  );
+  await fillVisible(
+    byKey(page, K3.billUsage).first(),
+    String(electric.billUsage),
+  );
+  await fillVisible(byKey(page, K3.meterPrev).first(), String(electric.prev));
+  await fillVisible(
+    byKey(page, K3.meterMoveout).first(),
+    options.moveout ?? String(electric.moveout),
+  );
+}
+
+// 일수 기준 입력(DAYS_INPUT)을 퇴실 페이지에 넣는다. 순서는 테스트 계획 1절을 따른다
+export async function enterMoveoutDaysInput(page: Page): Promise<void> {
+  await fillVisible(byKey(page, K3.unitName), DAYS_INPUT.unitName);
+  await clickVisible(byKey(page, K3.utilityWater));
+  await clickVisible(byKey(page, K3.basisDays));
+  await fillVisible(byKey(page, K3.moveoutDate), DAYS_INPUT.moveoutDate);
+  await fillVisible(byKey(page, K3.startDate), DAYS_INPUT.startDate);
+  await fillVisible(
+    byKey(page, K3.monthShare).first(),
+    String(DAYS_INPUT.monthShare.water),
+  );
+  await clickVisible(byKey(page, K3.dayruleActual));
 }
