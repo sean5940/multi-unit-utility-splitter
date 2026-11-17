@@ -126,8 +126,8 @@ test("TC-multi-unit-utility-splitter-020 가격 화면 직접 진입과 사전 �
   await context.setOffline(true);
   await fillVisible(email, "owner@example.com");
   await clickVisible(byKey(page, K.preregSubmit));
-  await expect(byKey(page, K.preregOffline)).toHaveText(
-    "연결이 없어 신청을 보내지 못했습니다. 적은 이메일은 그대로 있으니 연결된 뒤 다시 눌러 주세요.",
+  await expect(byKey(page, K.preregSaveError)).toHaveText(
+    "저장하지 못했습니다. 연결을 확인하고 다시 등록해 주세요.",
   );
   await page.waitForTimeout(EVENT_SETTLE_MS);
   expect(eventParams(tracker, "preregister_submit")).toHaveLength(0);
