@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PricingView } from "../../components/pricing-view";
 import { SITE_NAME } from "../../lib/site";
 import { uxKeys } from "../../lib/ux-keys";
 
@@ -48,6 +49,7 @@ const FEATURES = [
 export default function PricingPage() {
   return (
     <main className="mx-auto w-full max-w-content px-4 pt-6 pb-8">
+      <PricingView />
       <Link
         href="/"
         data-ux-key={uxKeys.multiUnitUtilitySplitter03PricingBack}
