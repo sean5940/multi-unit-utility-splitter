@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   isEmptyInput,
+  isSettlementMonthMissing,
   parseSettlementFile,
   serializeSettlement,
 } from "./settlement-file";
@@ -193,6 +194,28 @@ describe("빈 입력 판정", () => {
     expect(
       isEmptyInput({ ...empty, units: [{ name: "", prev: 0, curr: null }] }),
     ).toBe(false);
+  });
+});
+
+describe("정산 월 빈 판정", () => {
+  test("정산 월이 1월·12월처럼 YYYY-MM 꼴의 달이면 비었다고 보지 않는다", () => {
+    for (const month of ["2026-01", "2026-12", "2026-11"]) {
+      expect(isSettlementMonthMissing({ ...BASE, month })).toBe(false);
+    }
+  });
+
+  test("정산 월이 비었거나 00월·13월·한 자리 달·날짜·다섯 자리 연도·끝 공백이면 비었다고 본다", () => {
+    for (const month of [
+      "",
+      "2026-00",
+      "2026-13",
+      "2026-1",
+      "2026-11-01",
+      "12026-11",
+      "2026-11 ",
+    ]) {
+      expect(isSettlementMonthMissing({ ...BASE, month })).toBe(true);
+    }
   });
 });
 

@@ -2,6 +2,7 @@ import { formatWon } from "./format";
 import {
   utilityUnit,
   type DayRule,
+  type DaySegment,
   type MoveoutResult,
   type UtilityShare,
 } from "./moveout";
@@ -9,6 +10,8 @@ import {
 export const MOVEOUT_REFERENCE_NOTE =
   "사설 계량기 눈금이나 거주 일수로 나눈 참고 금액입니다.";
 export const MOVEOUT_PATH = "/moveout";
+export const FIXED30_CAP_NOTE =
+  "30일 고정 기준이라 한 달 몫을 넘지 않게 묶었습니다.";
 
 const UTILITY_LABEL = { electric: "전기", water: "수도" } as const;
 
@@ -23,8 +26,19 @@ function shareLines(share: UtilityShare, dayRule: DayRule | null): string[] {
     ];
   }
   const rule = dayRule === "fixed30" ? "30일 고정" : "당월 일수";
+  const head = `${label} 거주 일수 기준(${rule})`;
+  if (share.span === "two_month") {
+    return [
+      head,
+      `한 달 몫 ${formatWon(share.monthShare)}, 거주 ${share.occupiedDays}일(${share.startDate}~${share.moveoutDate})`,
+      ...share.segments.map(
+        (segment) =>
+          `${segmentBasisLabel(segment)} ${formatWon(segment.amount)}`,
+      ),
+    ];
+  }
   return [
-    `${label} 거주 일수 기준(${rule})`,
+    head,
     `한 달 몫 ${formatWon(share.monthShare)}, 거주 ${share.occupiedDays}일(${share.startDate}~${share.moveoutDate}), 기준 ${share.basisDays}일`,
   ];
 }
@@ -37,10 +51,16 @@ export function buildMoveoutNotice(
   const namePrefix = result.unitName === "" ? "" : `${result.unitName} `;
   const hasBoth = result.shares.length > 1;
 
-  const lines = [
-    `${namePrefix}퇴실 공과금 정산 안내`,
-    `퇴실일 ${result.moveoutDate}`,
-  ];
+  const lines = [`${namePrefix}퇴실 공과금 정산 안내`];
+  if (result.span === "two_month") {
+    for (const share of result.shares) {
+      if (share.kind === "days") {
+        lines.push(`일할 시작일 ${share.startDate}`);
+        break;
+      }
+    }
+  }
+  lines.push(`퇴실일 ${result.moveoutDate}`);
   for (const share of result.shares) {
     lines.push(...shareLines(share, result.dayRule));
     if (hasBoth) {
@@ -49,14 +69,17 @@ export function buildMoveoutNotice(
       );
     }
   }
-  lines.push(
-    hasBoth
-      ? `퇴실 몫 합계 ${formatWon(result.total)}`
-      : `퇴실 몫 ${formatWon(result.total)}`,
-    MOVEOUT_REFERENCE_NOTE,
-    `계산한 곳 ${pageUrl}`,
-  );
+  const totalLabel =
+    hasBoth || result.span === "two_month" ? "퇴실 몫 합계" : "퇴실 몫";
+  lines.push(`${totalLabel} ${formatWon(result.total)}`);
+  if (result.capped) lines.push(FIXED30_CAP_NOTE);
+  lines.push(MOVEOUT_REFERENCE_NOTE, `계산한 곳 ${pageUrl}`);
   return lines.join("\n");
+}
+
+// '11월 10일 ÷ 30일'
+export function segmentBasisLabel(segment: DaySegment): string {
+  return `${Number(segment.month.slice(5))}월 ${segment.days}일 ÷ ${segment.basisDays}일`;
 }
 
 // siteUrl 이 있으면 new URL(MOVEOUT_PATH, siteUrl).toString(). 없거나 주소가 아니면 null

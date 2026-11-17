@@ -11,6 +11,7 @@ import {
 import {
   downloadSettlement,
   isEmptyInput,
+  isSettlementMonthMissing,
   readSettlementFile,
 } from "../lib/settlement-file";
 import type { SettlementInput } from "../lib/split";
@@ -21,6 +22,10 @@ export interface SettlementFileBarProps {
   input: SettlementInput;
   // 검사를 통과한 파일만 부른다
   onImport: (input: SettlementInput) => void;
+  // 정산 월이 YYYY-MM 이 아닌 채 내보내기를 누르면 파일 대신 이것을 부른다
+  onExportBlocked?: (reason: "month_missing") => void;
+  // 내보내기 버튼이 가리킬 막힘 문장 id
+  exportDescribedBy?: string;
 }
 
 // 완료 문구를 보여 두는 시간
@@ -38,6 +43,8 @@ type Notice = { kind: "done" | "error"; id: number };
 export function SettlementFileBar({
   input,
   onImport,
+  onExportBlocked,
+  exportDescribedBy,
 }: SettlementFileBarProps): JSX.Element {
   const errorId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -76,7 +83,14 @@ export function SettlementFileBar({
           type="button"
           data-ux-key={uxKeys.multiUnitUtilitySplitterI201FileExport}
           disabled={isEmptyInput(input)}
-          onClick={() => downloadSettlement(input)}
+          aria-describedby={exportDescribedBy}
+          onClick={() => {
+            if (isSettlementMonthMissing(input)) {
+              onExportBlocked?.("month_missing");
+              return;
+            }
+            downloadSettlement(input);
+          }}
           className={`${buttonClass} ${buttonBorderClass} disabled:bg-divider disabled:text-ink-muted`}
         >
           파일로 내보내기

@@ -95,6 +95,7 @@ export function MoveoutUtilityGroup({
   const id = useId();
   const unit = utilityUnit(utility);
   const meterErrorId = `${id}-meter-error`;
+  const hintId = `${id}-share-hint`;
 
   return (
     <section
@@ -218,6 +219,7 @@ export function MoveoutUtilityGroup({
             inputMode="numeric"
             autoComplete="off"
             value={shownWon(monthShare)}
+            aria-describedby={hintId}
             onChange={(event) =>
               onMonthShareChange(
                 parseCount(event.target.value, BILL_TOTAL_MAX_DIGITS),
@@ -225,6 +227,13 @@ export function MoveoutUtilityGroup({
             }
             className={`${fieldBaseClass} ${fieldBorderClass} text-right tabular-nums`}
           />
+          <p
+            id={hintId}
+            data-ux-key={uxKeys.multiUnitUtilitySplitterI401MonthShareHint}
+            className="text-label break-keep text-ink-muted"
+          >
+            격월 고지서면 두 달 치 호실 몫의 절반을 넣어 주세요.
+          </p>
         </div>
       )}
     </section>

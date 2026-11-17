@@ -93,13 +93,17 @@ test("TC-multi-unit-utility-splitter-i3-002 calcMoveout 이 눈금·일수 몫�
     errors: [{ kind: "meter_decreased", utility: "electric" }],
   });
 
-  for (const moveoutDate of ["2026-11-30", "2027-01-05"]) {
-    expect(attempt(() => calcMoveout({ ...DAYS_INPUT, moveoutDate }))).toEqual({
-      ok: false,
-      reason: "invalid",
-      errors: [{ kind: "date_out_of_range" }],
-    });
-  }
+  // 3차 date_out_of_range 는 없어졌다(TC-multi-unit-utility-splitter-i4-003)
+  expect(
+    attempt(() => calcMoveout({ ...DAYS_INPUT, moveoutDate: "2026-11-30" })),
+  ).toEqual({
+    ok: false,
+    reason: "invalid",
+    errors: [{ kind: "moveout_before_start" }],
+  });
+  expect(
+    attempt(() => calcMoveout({ ...DAYS_INPUT, moveoutDate: "2027-01-05" })),
+  ).toMatchObject({ ok: true, result: { span: "two_month", total: 36000 } });
 
   expect(attempt(() => calcMoveout(emptyMoveoutInput()))).toEqual({
     ok: false,
