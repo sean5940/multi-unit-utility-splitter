@@ -4,6 +4,10 @@ import { uxKeys } from "./ux-keys";
 const entries = Object.entries(uxKeys);
 
 const I2_PREFIX = "ux.multi_unit_utility_splitter_i2.";
+const I3_PREFIX = "ux.multi_unit_utility_splitter_i3.";
+
+const i2Entries = entries.filter(([, value]) => value.startsWith(I2_PREFIX));
+const i3Entries = entries.filter(([, value]) => value.startsWith(I3_PREFIX));
 
 // 값에서 `ux.` 를 떼고 `.`·`_` 로 나눠 camelCase 로 잇는다
 function deriveName(value: string): string {
@@ -19,16 +23,47 @@ function countOf(list: [string, string][], screen: string): number {
   return list.filter(([, value]) => value.includes(`.${screen}.`)).length;
 }
 
-describe("UX Key 상수", () => {
+describe("UX Key 상수 전체", () => {
+  it("Key 는 2차 53개와 이번 38개를 합쳐 91개다", () => {
+    expect(entries).toHaveLength(91);
+  });
+
+  it("2차 묶음과 이번 묶음 어디에도 들지 않는 값이 없다", () => {
+    expect(i2Entries.length + i3Entries.length).toBe(entries.length);
+  });
+
+  it("상수 이름은 값을 .·_ 로 나눠 camelCase 로 이은 이름과 같다", () => {
+    expect(
+      entries.filter(([name, value]) => name !== deriveName(value)),
+    ).toEqual([]);
+    expect(uxKeys.multiUnitUtilitySplitterI201FileExport).toBe(
+      "ux.multi_unit_utility_splitter_i2.01.file_export",
+    );
+    expect(uxKeys.multiUnitUtilitySplitterI301MainLink).toBe(
+      "ux.multi_unit_utility_splitter_i3.01.main_link",
+    );
+    expect(uxKeys.multiUnitUtilitySplitterI302MoveoutLink).toBe(
+      "ux.multi_unit_utility_splitter_i3.02.moveout_link",
+    );
+  });
+
+  it("같은 값을 가진 Key 가 없다", () => {
+    const values = entries.map(([, value]) => value);
+
+    expect(new Set(values).size).toBe(values.length);
+  });
+});
+
+describe("2차 에픽 UX Key", () => {
   it("Key 는 53개다", () => {
-    expect(entries).toHaveLength(53);
+    expect(i2Entries).toHaveLength(53);
   });
 
   it("화면별 Key 수는 정산 입력 35개, 안내문 8개, 구독 안내 10개다", () => {
     expect([
-      countOf(entries, "01"),
-      countOf(entries, "02"),
-      countOf(entries, "03"),
+      countOf(i2Entries, "01"),
+      countOf(i2Entries, "02"),
+      countOf(i2Entries, "03"),
     ]).toEqual([35, 8, 10]);
   });
 
@@ -36,17 +71,13 @@ describe("UX Key 상수", () => {
     const pattern =
       /^ux\.multi_unit_utility_splitter_i2\.(01|02|03)\.[a-z][a-z_]*$/;
 
-    expect(entries.filter(([, value]) => !pattern.test(value))).toEqual([]);
+    expect(i2Entries.filter(([, value]) => !pattern.test(value))).toEqual([]);
   });
 
-  it("값은 모두 이번 에픽 앞머리로 시작한다", () => {
-    expect(entries.filter(([, value]) => !value.startsWith(I2_PREFIX))).toEqual(
-      [],
+  it("2차에 더한 Key 여덟이 있고 03.prereg_offline 은 없다", () => {
+    const suffixes = i2Entries.map(([, value]) =>
+      value.slice(I2_PREFIX.length),
     );
-  });
-
-  it("이번 에픽에 더한 Key 여덟이 있고 03.prereg_offline 은 없다", () => {
-    const suffixes = entries.map(([, value]) => value.slice(I2_PREFIX.length));
     const added = [
       "01.file_export",
       "01.file_import",
@@ -61,19 +92,70 @@ describe("UX Key 상수", () => {
     expect(added.filter((suffix) => !suffixes.includes(suffix))).toEqual([]);
     expect(suffixes).not.toContain("03.prereg_offline");
   });
+});
 
-  it("상수 이름은 값을 .·_ 로 나눠 camelCase 로 이은 이름과 같다", () => {
-    expect(
-      entries.filter(([name, value]) => name !== deriveName(value)),
-    ).toEqual([]);
-    expect(uxKeys.multiUnitUtilitySplitterI201FileExport).toBe(
-      "ux.multi_unit_utility_splitter_i2.01.file_export",
-    );
+describe("이번 에픽 UX Key", () => {
+  it("Key 는 38개다", () => {
+    expect(i3Entries).toHaveLength(38);
   });
 
-  it("같은 값을 가진 Key 가 없다", () => {
-    const values = entries.map(([, value]) => value);
+  it("화면별 Key 수는 퇴실 일할 계산 37개, 정산 입력 퇴실 링크 1개다", () => {
+    expect([countOf(i3Entries, "01"), countOf(i3Entries, "02")]).toEqual([
+      37, 1,
+    ]);
+  });
 
-    expect(new Set(values).size).toBe(values.length);
+  it("값은 모두 ux.multi_unit_utility_splitter_i3.화면번호.이름 꼴이다", () => {
+    const pattern =
+      /^ux\.multi_unit_utility_splitter_i3\.(01|02)\.[a-z][a-z0-9_]*$/;
+
+    expect(i3Entries.filter(([, value]) => !pattern.test(value))).toEqual([]);
+  });
+
+  it("값의 화면번호 뒤 이름이 정한 38개 목록과 순서까지 같다", () => {
+    const suffixes = i3Entries.map(([, value]) =>
+      value.slice(I3_PREFIX.length),
+    );
+
+    expect(suffixes).toEqual([
+      "01.main_link",
+      "01.unit_name",
+      "01.moveout_date",
+      "01.utility_electric",
+      "01.utility_water",
+      "01.utility_both",
+      "01.basis_meter",
+      "01.basis_days",
+      "01.start_date",
+      "01.dayrule_actual",
+      "01.dayrule_fixed30",
+      "01.date_error",
+      "01.utility_group",
+      "01.bill_total",
+      "01.bill_usage",
+      "01.meter_prev",
+      "01.meter_moveout",
+      "01.meter_error",
+      "01.month_share",
+      "01.result",
+      "01.result_empty",
+      "01.result_blocked",
+      "01.result_unit_price",
+      "01.result_usage",
+      "01.result_days",
+      "01.result_basis_days",
+      "01.result_share",
+      "01.result_total",
+      "01.reference_note",
+      "01.notice_preview",
+      "01.notice_empty",
+      "01.notice_copy",
+      "01.notice_copied",
+      "01.notice_copy_error",
+      "01.copy_fallback",
+      "01.sub_notice",
+      "01.pricing_link",
+      "02.moveout_link",
+    ]);
   });
 });
