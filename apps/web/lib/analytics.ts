@@ -1,4 +1,9 @@
-import type { DayRule, MoveoutBasis, MoveoutUtilityChoice } from "./moveout";
+import type {
+  DayRule,
+  MoveoutBasis,
+  MoveoutSpan,
+  MoveoutUtilityChoice,
+} from "./moveout";
 import type { Method, Utility } from "./split";
 
 export type Consent = "granted" | "denied";
@@ -26,6 +31,7 @@ export type AnalyticsEvent =
         basis: MoveoutBasis;
         utility: MoveoutUtilityChoice;
         day_rule?: DayRule;
+        span: MoveoutSpan;
       };
     }
   | {
@@ -45,7 +51,20 @@ export type AnalyticsEvent =
   | {
       name: "moveout_preregister_submit";
       params: { plan: "monthly" | "yearly" | "none" };
-    };
+    }
+  | {
+      name: "moveout_calc_two_month";
+      params: { utility: MoveoutUtilityChoice; day_rule: DayRule };
+    }
+  | {
+      name: "moveout_two_month_notice_copy";
+      params: {
+        basis: MoveoutBasis;
+        utility: MoveoutUtilityChoice;
+        day_rule?: DayRule;
+      };
+    } // moveout_notice_copy 와 같은 값
+  | { name: "moveout_calc_pricing_view"; params: Record<string, never> };
 
 export const FIRST_NOTICE_STORAGE_KEY = "muus.first_notice_at.v1"; // cycle_return 판단용 첫 안내문 시각(ISO)
 export const CYCLE_RETURN_SENT_STORAGE_KEY = "muus.cycle_return_sent.v1"; // cycle_return 을 이미 보냈다는 표지

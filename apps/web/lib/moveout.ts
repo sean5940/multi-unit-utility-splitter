@@ -3,6 +3,14 @@ export type MoveoutUtilityChoice = "electric" | "water" | "both";
 export type MoveoutBasis = "meter" | "days";
 export type DayRule = "actual" | "fixed30";
 
+export type MoveoutSpan = "one_month" | "two_month";
+export type MoveoutDateField = "moveoutDate" | "startDate";
+
+export interface DateTouch {
+  moveoutDate: boolean;
+  startDate: boolean;
+}
+
 export const FIXED_BASIS_DAYS = 30;
 
 export interface MeterInput {
@@ -52,15 +60,29 @@ export interface MeterShare {
   amount: number; // floor(billTotal * usage / billUsage)
 }
 
+export interface DaySegment {
+  month: string; // 'YYYY-MM'
+  start: string; // 'YYYY-MM-DD', 양끝 포함
+  end: string; // 'YYYY-MM-DD', 양끝 포함
+  days: number;
+  basisDays: number; // actual: 그 달의 날 수, fixed30: 30
+  rawAmount: number; // floor(monthShare * days / basisDays)
+  amount: number; // capped 면 monthShare, 아니면 rawAmount
+  capped: boolean; // dayRule 'fixed30' 이고 days > 30
+}
+
 export interface DaysShare {
   kind: "days";
   utility: MoveoutUtility;
   monthShare: number;
   startDate: string;
   moveoutDate: string;
-  occupiedDays: number; // 양끝 포함
-  basisDays: number; // actual: 퇴실일이 속한 달의 날 수, fixed30: 30
-  amount: number; // floor(monthShare * occupiedDays / basisDays)
+  occupiedDays: number; // 구간 days 의 합
+  basisDays: number | null; // one_month 면 그 구간의 basisDays, two_month 면 null
+  span: MoveoutSpan;
+  segments: DaySegment[]; // one_month 하나, two_month [앞 달, 퇴실 달]
+  capped: boolean; // 구간 하나라도 capped
+  amount: number; // segments[].amount 의 합
 }
 
 export type UtilityShare = MeterShare | DaysShare;
@@ -70,13 +92,18 @@ export interface MoveoutResult {
   moveoutDate: string;
   basis: MoveoutBasis;
   dayRule: DayRule | null; // basis 'meter' 면 null
+  span: MoveoutSpan; // basis 'meter' 면 'one_month'
+  capped: boolean; // shares 가운데 하나라도 capped
   shares: UtilityShare[]; // utility 'both' 면 [전기, 수도], 아니면 하나
   total: number; // shares[].amount 의 합
 }
 
 export type MoveoutError =
   | { kind: "meter_decreased"; utility: MoveoutUtility } // AC-i3-003, 01.meter_error
-  | { kind: "date_out_of_range" }; // AC-i3-003, 01.date_error
+  | { kind: "date_format"; field: MoveoutDateField } // AC-i4-003, i4.01.moveout_date_error | i4.01.start_date_error
+  | { kind: "moveout_before_start" } // AC-i4-002, i4.01.moveout_date_error
+  | { kind: "start_too_early" } // AC-i4-002, i4.01.start_date_error
+  | { kind: "date_out_of_range" }; // AC-i3-003, 01.date_error. TASK-1 이 뺀다
 
 export type MoveoutOutcome =
   | { ok: true; result: MoveoutResult }
@@ -125,6 +152,29 @@ export function firstDayOfMonth(date: string): string {
 // 'electric' -> 'kWh', 'water' -> 'm³'
 export function utilityUnit(utility: MoveoutUtility): string {
   return utility === "electric" ? "kWh" : "m³";
+}
+
+// '2026-12-10' 이면 true, '2026-12-32'·'20261201'·'' 이면 false. 스텁: TASK-1 이 채운다
+export function isIsoDate(_value: string): boolean {
+  return false;
+}
+
+// '2026-12-10' -> '2026-11-01', '2027-01-05' -> '2026-12-01'. 스텁: TASK-1 이 채운다
+export function prevMonthStart(_date: string): string {
+  return "";
+}
+
+// 같은 달이면 구간 하나, end 의 바로 앞 달에서 시작하면 둘. 그 밖(범위 오류)은 호출하지 않는다. 스텁: TASK-1 이 채운다
+export function monthSegments(
+  _start: string,
+  _end: string,
+): Array<{ month: string; start: string; end: string; days: number }> {
+  return [];
+}
+
+// result.span. 스텁: TASK-1 이 채운다
+export function moveoutSpan(_result: MoveoutResult): MoveoutSpan {
+  return "one_month";
 }
 
 // 일할 시작일 칸이 비어 있을 때만 퇴실일이 속한 달 1일을 돌려준다. 값이 있으면 그대로 둔다
@@ -208,12 +258,19 @@ function daysShare(
     moveoutDate: input.moveoutDate,
     occupiedDays: days,
     basisDays,
+    span: "one_month",
+    segments: [],
+    capped: false,
     amount: Math.floor((monthShare * days) / basisDays),
   };
 }
 
 // 오류가 있으면 incomplete 보다 invalid 를 먼저 돌려준다(눈금 오류는 그 공과금 칸이 다 차 있을 때만 판정)
-export function calcMoveout(input: MoveoutInput): MoveoutOutcome {
+// opts 는 받기만 한다. TASK-1 이 채운다
+export function calcMoveout(
+  input: MoveoutInput,
+  _opts?: { touched?: DateTouch },
+): MoveoutOutcome {
   const utilities: MoveoutUtility[] =
     input.utility === "both" ? ["electric", "water"] : [input.utility];
 
@@ -253,6 +310,8 @@ export function calcMoveout(input: MoveoutInput): MoveoutOutcome {
       moveoutDate: input.moveoutDate,
       basis: input.basis,
       dayRule: input.basis === "days" ? input.dayRule : null,
+      span: "one_month",
+      capped: false,
       shares,
       total: shares.reduce((sum, share) => sum + share.amount, 0),
     },

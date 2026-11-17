@@ -1,4 +1,4 @@
-// 화면 요소를 가리키는 UX Key. 2차 에픽 53개와 이번 에픽 38개를 둔다.
+// 화면 요소를 가리키는 UX Key. 2차 에픽 53개, 3차 에픽 38개, 이번 에픽 8개를 둔다.
 // 값은 brief 의 UXKEY 표에서 `uxkey:` 를 뗀 문자열이다.
 // 이름은 값에서 `ux.` 를 떼고 `.`·`_` 로 나눠 camelCase 로 잇는다.
 export const uxKeys = {
@@ -193,4 +193,24 @@ export const uxKeys = {
   // UX-i3-02 정산 입력 퇴실 링크 (1)
   multiUnitUtilitySplitterI302MoveoutLink:
     "ux.multi_unit_utility_splitter_i3.02.moveout_link",
+
+  // UX-i4-01 퇴실 일할 계산(두 달 나눔) (7)
+  multiUnitUtilitySplitterI401MoveoutDateError:
+    "ux.multi_unit_utility_splitter_i4.01.moveout_date_error",
+  multiUnitUtilitySplitterI401StartDateError:
+    "ux.multi_unit_utility_splitter_i4.01.start_date_error",
+  multiUnitUtilitySplitterI401MonthShareHint:
+    "ux.multi_unit_utility_splitter_i4.01.month_share_hint",
+  multiUnitUtilitySplitterI401SegmentRow:
+    "ux.multi_unit_utility_splitter_i4.01.segment_row",
+  multiUnitUtilitySplitterI401SegmentBasis:
+    "ux.multi_unit_utility_splitter_i4.01.segment_basis",
+  multiUnitUtilitySplitterI401SegmentShare:
+    "ux.multi_unit_utility_splitter_i4.01.segment_share",
+  multiUnitUtilitySplitterI401CapNote:
+    "ux.multi_unit_utility_splitter_i4.01.cap_note",
+
+  // UX-i4-02 정산 입력 정산 월 막힘 (1)
+  multiUnitUtilitySplitterI402MonthError:
+    "ux.multi_unit_utility_splitter_i4.02.month_error",
 } as const satisfies { readonly [id: string]: string };

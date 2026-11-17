@@ -132,7 +132,7 @@ describe("거주 일수 기준 몫", () => {
       ok: true,
       result: { basis: "days", dayRule: "actual", total: 10000 },
     });
-    expect(outcome.ok && outcome.result.shares[0]).toEqual({
+    expect(outcome.ok && outcome.result.shares[0]).toMatchObject({
       kind: "days",
       utility: "water",
       monthShare: 31000,
