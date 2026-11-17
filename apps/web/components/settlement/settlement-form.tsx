@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   useEffect,
@@ -15,6 +16,8 @@ import {
   track,
 } from "../../lib/analytics";
 import { currentMonth, formatThousands, formatWon } from "../../lib/format";
+import { consumeMoveoutReferral } from "../../lib/moveout-analytics";
+import { MOVEOUT_PATH } from "../../lib/moveout-notice";
 import {
   FREE_UNIT_LIMIT,
   splitBill,
@@ -136,7 +139,8 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
   const limitDialogRef = useRef<HTMLDialogElement>(null);
   const unitAddRef = useRef<HTMLButtonElement>(null);
   // 이 화면을 연 뒤 이번 달 눈금을 사용자가 처음 바꿨는지. 동의 여부와 상관없이 켜서
-  // 동의 전에 시작한 계산을 동의 뒤에 다시 세지 않는다
+  // 동의 전에 시작한 계산을 동의 뒤에 다시 세지 않는다.
+  // 퇴실 페이지에서 넘어온 표지도 이때 한 번만 읽으므로 moveout_main_calc_start 도 같다
   const calcStartedRef = useRef(false);
   const consent = useSyncExternalStore(
     subscribeConsent,
@@ -198,10 +202,11 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
   function changeUnit(unitId: number, field: UnitField, value: string) {
     if (field === "curr" && !calcStartedRef.current) {
       calcStartedRef.current = true;
-      track({
-        name: "calc_start",
-        params: { utility: form.utility, method: form.method },
-      });
+      const params = { utility: form.utility, method: form.method };
+      track({ name: "calc_start", params });
+      if (consumeMoveoutReferral()) {
+        track({ name: "moveout_main_calc_start", params });
+      }
       maybeTrackCycleReturn();
     }
     setForm((prev) => ({
@@ -391,6 +396,16 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
         )}
       <p className="mt-6 text-label text-ink-muted">
         사설 계량기 눈금으로 나눈 참고 금액입니다.
+      </p>
+      <p className="mt-2 text-body break-keep text-ink-muted">
+        달 중간에 나가는 호실이 있으면{" "}
+        <Link
+          href={MOVEOUT_PATH}
+          data-ux-key={uxKeys.multiUnitUtilitySplitterI302MoveoutLink}
+          className="inline-flex min-h-11 items-center rounded-control font-medium text-ink underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-action"
+        >
+          퇴실 일할 계산기
+        </Link>
       </p>
 
       <BottomDock>
