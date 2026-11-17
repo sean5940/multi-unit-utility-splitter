@@ -6,6 +6,7 @@ import {
   FIRST_NOTICE_STORAGE_KEY,
   getConsent,
   maybeTrackCycleReturn,
+  onConsentChange,
   setConsent,
   subscribeConsent,
   track,
@@ -106,6 +107,32 @@ describe("동의 값과 구독", () => {
     unsubscribe();
     setConsent("denied");
     expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  test("동의를 바꿀 때마다 동의 변경 구독자가 방금 정한 값을 받는다", () => {
+    const received: string[] = [];
+    const unsubscribe = onConsentChange((consent) => received.push(consent));
+
+    try {
+      setConsent("granted");
+      setConsent("denied");
+
+      expect(received).toEqual(["granted", "denied"]);
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  test("동의 변경 구독을 끊으면 이후 동의 변경을 받지 않는다", () => {
+    const listener = vi.fn();
+    const unsubscribe = onConsentChange(listener);
+
+    setConsent("granted");
+    unsubscribe();
+    setConsent("denied");
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith("granted");
   });
 });
 

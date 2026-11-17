@@ -62,6 +62,7 @@ declare global {
 }
 
 const consentListeners = new Set<() => void>();
+const consentChangeListeners = new Set<(consent: Consent) => void>();
 
 // 저장소에 쓰지 못한 방문에서 고른 값이다. 이 값이 없으면 동의 띠가 닫히지 않는다
 let unsavedConsent: Consent | null = null;
@@ -84,6 +85,7 @@ export function setConsent(consent: Consent): void {
   }
   loadGtag();
   consentListeners.forEach((listener) => listener());
+  consentChangeListeners.forEach((listener) => listener(consent));
 }
 
 // useSyncExternalStore 용. 같은 탭의 setConsent 와 다른 탭의 storage 이벤트를 모두 알린다
@@ -99,13 +101,13 @@ export function subscribeConsent(onChange: () => void): () => void {
   };
 }
 
-// setConsent 가 부를 때마다 listener 를 부른다. 돌려준 함수로 해제한다
-// 스텁: 이벤트 구현 task 가 채운다
+// setConsent 가 부를 때마다 방금 정한 값을 listener 에 넘긴다. 돌려준 함수로 해제한다
 export function onConsentChange(
-  _listener: (consent: Consent) => void,
+  listener: (consent: Consent) => void,
 ): () => void {
+  consentChangeListeners.add(listener);
   return () => {
-    // 스텁: 해제할 구독이 아직 없다
+    consentChangeListeners.delete(listener);
   };
 }
 
