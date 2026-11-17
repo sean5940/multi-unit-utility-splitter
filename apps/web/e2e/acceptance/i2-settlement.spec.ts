@@ -100,7 +100,14 @@ test("TC-multi-unit-utility-splitter-i2-009 내보낸 정산 파일을 저장소
   const file = JSON.parse(text);
   expect(file.format).toBe("hosil-utility-split/settlement");
   expect(file.version).toBe(1);
-  expect(file.settlement).toMatchObject({ ...BASE_INPUT });
+  // 기준 입력에 든 칸만 견준다. 비어 있는 고지서 사용량 칸을 빼고 쓰는 직렬화도 받는다
+  expect(file.settlement).toMatchObject({
+    month: BASE_INPUT.month,
+    utility: BASE_INPUT.utility,
+    billTotal: BASE_INPUT.billTotal,
+    method: BASE_INPUT.method,
+    units: BASE_INPUT.units,
+  });
   expect(text).not.toContain('"amount"');
   expect(text).not.toContain('"ratioPct"');
 
@@ -152,12 +159,24 @@ test("TC-multi-unit-utility-splitter-i2-011 이 정산기가 만들지 않은 �
   const importError = byKey(page, K.importError);
   await expect(importError).toHaveText(importErrorText);
   await expect(importError).toHaveAttribute("role", "alert");
-  const errorId = await importError.getAttribute("id");
-  expect(errorId).toBeTruthy();
-  const describedBy = await byKey(page, K.fileImport).getAttribute(
-    "aria-describedby",
+  // aria-describedby 가 가리키는 요소 가운데 하나가 오류 문구 요소이거나 그것을 감싸면 된다
+  const describesError = await byKey(page, K.fileImport).evaluate(
+    (element, errorKey) => {
+      const ids = (element.getAttribute("aria-describedby") ?? "")
+        .split(/\s+/)
+        .filter(Boolean);
+      return ids.some((id) => {
+        const target = document.getElementById(id);
+        if (!target) return false;
+        return (
+          target.getAttribute("data-ux-key") === errorKey ||
+          target.querySelector(`[data-ux-key="${errorKey}"]`) !== null
+        );
+      });
+    },
+    K.importError,
   );
-  expect((describedBy ?? "").split(/\s+/)).toContain(errorId);
+  expect(describesError).toBe(true);
   await expect(byKey(page, K.importDone)).toHaveCount(0);
   await expectBaseValues(page);
   expect(await storedSettlement(page)).toBe(before);
@@ -241,6 +260,10 @@ test("TC-multi-unit-utility-splitter-i2-016 첫 안내문 뒤 20~40일 사이에
   await expect
     .poll(() => eventParams(first.tracker, "calc_start").length)
     .toBe(1);
+  // 늦게 나는 중복을 잡으려고 잠시 기다린 뒤 다시 센다
+  await first.page.waitForTimeout(EVENT_SETTLE_MS);
+  expect(eventParams(first.tracker, "calc_start")).toHaveLength(1);
+  expect(eventParams(first.tracker, "cycle_return")).toHaveLength(1);
 
   // 같은 컨텍스트에서 다시 열어 눈금을 바꿔도 다시 나지 않는다
   const second = await first.context.newPage();

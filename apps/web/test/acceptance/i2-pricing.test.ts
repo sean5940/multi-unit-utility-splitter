@@ -58,9 +58,16 @@ test("TC-multi-unit-utility-splitter-i2-007 이메일 형식·요금제 해석·
   expect(offline).toEqual({ ok: false, reason: "offline" });
   expect(await registered()).toEqual([]);
 
-  expect(
-    await attemptAsync(() => submitPreregistration("owner@example.com", null)),
-  ).toEqual({ ok: true });
+  // Node 의 navigator 에는 onLine 이 없어서 온라인 상태를 명시해 둔다
+  vi.stubGlobal("navigator", {
+    userAgent: globalThis.navigator?.userAgent ?? "node",
+    onLine: true,
+  });
+  const online = await attemptAsync(() =>
+    submitPreregistration("owner@example.com", null),
+  );
+  vi.unstubAllGlobals();
+  expect(online).toEqual({ ok: true });
   expect(await registered()).toEqual([
     { email: "owner@example.com", plan: null },
   ]);

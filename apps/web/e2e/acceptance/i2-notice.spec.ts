@@ -77,16 +77,19 @@ test("TC-multi-unit-utility-splitter-i2-004 클립보드 쓰기가 거절되면 
     BASE_NOTICE_LINES[0],
   );
   await expect(fallback).toBeFocused();
-  const selection = await fallback.evaluate((element) => {
-    const area = element as HTMLTextAreaElement;
-    return {
-      start: area.selectionStart,
-      end: area.selectionEnd,
-      length: area.value.length,
-    };
-  });
-  expect(selection.start).toBe(0);
-  expect(selection.end).toBe(selection.length);
+  // 포커스 뒤 다음 틱에 전체 선택하는 구현도 받도록 선택 범위는 기다려 본다
+  await expect
+    .poll(() =>
+      fallback.evaluate((element) => {
+        const area = element as HTMLTextAreaElement;
+        return area.value.length > 0 &&
+          area.selectionStart === 0 &&
+          area.selectionEnd === area.value.length
+          ? "all"
+          : `${area.selectionStart}-${area.selectionEnd}/${area.value.length}`;
+      }),
+    )
+    .toBe("all");
 
   await expect(byKey(page, K.noticeCopied)).toHaveCount(0);
   await expect(byKey(page, K.copyFallback)).toHaveCount(1);
@@ -111,13 +114,14 @@ test("TC-multi-unit-utility-splitter-i2-003 PDF 인쇄가 인쇄 미리보기를
   });
   await openNoticeWithBase(page);
   await clickVisible(byKey(page, K.noticePrint));
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () => (window as unknown as { __printCalls: number }).__printCalls,
-      ),
-    )
-    .toBe(1);
+  const printCalls = () =>
+    page.evaluate(
+      () => (window as unknown as { __printCalls: number }).__printCalls,
+    );
+  await expect.poll(printCalls).toBe(1);
+  // 늦게 한 번 더 불리는 경우를 잡으려고 잠시 기다린 뒤 다시 본다
+  await page.waitForTimeout(EVENT_SETTLE_MS);
+  expect(await printCalls()).toBe(1);
 
   await page.emulateMedia({ media: "print" });
   const cards = byKey(page, K.noticeCard);
@@ -148,6 +152,16 @@ test("TC-multi-unit-utility-splitter-i2-003 PDF 인쇄가 인쇄 미리보기를
     for (const element of await page.getByText(label, { exact: true }).all()) {
       await expect(element).toBeHidden();
     }
+  }
+
+  // 쪽 수와 카드 수를 따로 세면 한 카드가 두 쪽으로 넘치고 두 카드가 한 쪽에 몰려도 3 이 된다.
+  // 카드마다 쪽을 넘기는지(ADR-0002 인쇄 스타일 break-after: page)를 앞 두 카드에서 함께 본다.
+  for (const index of [0, 1]) {
+    expect(
+      await cards
+        .nth(index)
+        .evaluate((element) => getComputedStyle(element).breakAfter),
+    ).toBe("page");
   }
 
   const pdf = await page.pdf({ format: "A4" });

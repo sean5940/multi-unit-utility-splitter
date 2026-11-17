@@ -25,11 +25,11 @@ superseded-by: null
   2. TC 하나를 테스트 하나로 둔다. 나누면 스텁과 우연히 맞는 조각(예: `parseSettlementFile('101호 1100')` 의 `not_json`)이 green 이 되어 V2·V3 의 「모두 red」 가 깨진다(A3).
   3. 제안 batch 셋을 아홉으로 늘렸다. 파일 5개·200줄 상한 때문이다(3절).
   4. `K` 에 task 가 적은 열두 Key 말고 `planYearly` 를 더한다(TC-014).
-- 남은 위험: V2·V3·V6 의 실제 red 는 에뮬레이터가 있어야 돌아 `gate_verify.sh` 가 못 보고 메인 세션이 따로 본다. 시험 파일의 타입 오류 하나가 Next 인수 빌드(webServer)까지 막는다. 1차 「남은 1원」 기대는 본문 틀 원문이 입력에 없어 확인하지 못했다(아래 표). `verify_gate_mapping.py` 는 task V1~V6 줄 형식을 읽지 못해 red 를 낸다(5절).
+- 남은 위험: V2·V3·V6 의 실제 red 는 에뮬레이터가 있어야 돌아 `gate_verify.sh` 가 못 보고 메인 세션이 따로 본다. 시험 파일의 타입 오류 하나가 Next 인수 빌드(webServer)까지 막는다. `verify_gate_mapping.py` 는 task V1~V6 줄 형식을 읽지 못해 red 를 낸다(5절).
 
 | 미결 사안 | 대기처 | 필요한 조치 |
 |---|---|---|
-| 1차 `test/acceptance/notice.test.ts` 70~71줄의 「남은 1원」 이 UX-i2-02 본문 틀의 나머지 줄 글과 같은지 | UX-i2-02 1절 「안내문 본문 틀」 원문(brief·context 에 없고 TC-002 는 나머지 없는 입력만 본다) | 본문 틀의 나머지 줄 글을 확인한다. 다르면 TASK-2 착수 전에 QA 가 그 한 줄을 새 글로 고친다. 놓치면 TASK-2 V5 회귀에서 드러난다 |
+| 없음 | - | 1차 「남은 1원」 기대는 리뷰에서 닫았다. `context/TASK-2.md` 105줄의 본문 틀 「원 단위 아래를 버려 남은 <n>원을…」 에 「남은 1원」 이 부분 문자열로 들어서 1차 시험을 바꾸지 않는다 |
 
 ## 1. 가정·전제
 
@@ -307,6 +307,7 @@ batch 를 끝낸 워커가 여기에 옮겨 적는다. 채팅으로만 보고하
 - V5 충족: `git grep -n -E "multiUnitUtilitySplitter0[123]|preregOffline" -- apps/web/e2e apps/web/test` 출력 없음.
 - V6 충족: V2·V3 을 같은 순서로 다시 돌려 TC 별 결과(실패 위치까지)가 같았고 그 뒤 `git status --short` 에 추적 안 된 파일이 없다(편집 경계 임시 파일은 지웠다).
 - V7 충족: `git diff --name-only origin/epic/multi-unit-utility-splitter-i2...HEAD` 는 `apps/web/e2e/`·`apps/web/test/acceptance/` 아래와 이 구현 문서만 보인다. 구현 문서는 QA 역할이 쓰는 이 task 소유 경로다.
+- 리뷰 반영(같은 날): 독립 리뷰의 확인필요·제안을 시험에 고쳤다. 테스트: `apps/web/e2e/acceptance/i2-notice.spec.ts`(TC-003 앞 두 카드의 인쇄 매체 `breakAfter` 가 `page` 인지 더함 — 쪽 수와 카드 수를 따로 세면 넘침·몰림을 못 잡는다. `window.print` 호출 수를 `EVENT_SETTLE_MS` 뒤 다시 셈. TC-004 선택 범위를 `expect.poll` 로 기다림), `apps/web/e2e/acceptance/i2-settlement.spec.ts`(TC-009 파일 칸 비교를 기준 입력 다섯 칸으로 좁힘, TC-011 `aria-describedby` 가 가리키는 요소가 `01.import_error` 이거나 감싸는지로 바꿈, TC-016 `calc_start`·`cycle_return` 을 기다린 뒤 다시 셈), `apps/web/e2e/acceptance/i2-pricing.spec.ts`(TC-014 `unit_limit_hit`·`pricing_view` 를 기다린 뒤 다시 셈), `apps/web/test/acceptance/i2-pricing.test.ts`(TC-007 온라인 단계에서 `navigator.onLine` 을 true 로 명시) ← V2·V3 — 케이스 0개 추가 / 판정 순서·화면 동작 단언 보강.
 - 한계: 화면 시험 13개가 모두 첫 도우미의 `01.unit_row`·`01.file_import`·`03.prereg_email` 보이기 기대에서 진다. 그 뒤 단언은 TASK-1·2 가 화면을 옮긴 다음에야 실제로 돈다.
 
 ## N. Notes

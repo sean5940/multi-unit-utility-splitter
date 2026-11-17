@@ -131,6 +131,10 @@ test("TC-multi-unit-utility-splitter-i2-014 한도 창이 열리고 구독 시�
   await expect
     .poll(() => eventParams(tracker, "pricing_view"))
     .toEqual([{ source: "dialog" }]);
+  // 늦게 나는 중복을 잡으려고 잠시 기다린 뒤 다시 센다
+  await page.waitForTimeout(EVENT_SETTLE_MS);
+  expect(eventParams(tracker, "unit_limit_hit")).toHaveLength(1);
+  expect(eventParams(tracker, "pricing_view")).toHaveLength(1);
 
   await clickVisible(byKey(dialog, K.limitStartYearly));
   await expect(page).toHaveURL(/\/pricing\?plan=yearly$/);
