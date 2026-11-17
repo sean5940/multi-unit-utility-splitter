@@ -159,7 +159,7 @@ test("TC-multi-unit-utility-splitter-i3-012 퇴실 몫이 처음 보일 때 move
     .poll(() =>
       eventParams(consented.tracker, "moveout_calc_complete").map(normalize),
     )
-    .toEqual([{ basis: "meter", utility: "electric" }]);
+    .toEqual([{ basis: "meter", utility: "electric", span: "one_month" }]);
 
   // 값을 다시 바꿔도 더 나지 않는다
   await fillVisible(meterMoveout, "1170");
@@ -209,7 +209,14 @@ test("TC-multi-unit-utility-splitter-i3-012 퇴실 몫이 처음 보일 때 move
         normalize,
       ),
     )
-    .toEqual([{ basis: "days", utility: "water", day_rule: "fixed30" }]);
+    .toEqual([
+      {
+        basis: "days",
+        utility: "water",
+        day_rule: "fixed30",
+        span: "one_month",
+      },
+    ]);
   await consented.context.close();
 
   // 클립보드 쓰기가 거절되면 복사 이벤트가 없다
