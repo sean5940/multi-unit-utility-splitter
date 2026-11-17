@@ -102,29 +102,32 @@ export function SettlementFileBar({
           onChange={handleChange}
         />
       </div>
-      {notice?.kind === "done" && (
-        <p className="mt-2 flex gap-1.5 text-label text-ink">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 20 20"
-            className="mt-px size-5 shrink-0"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.75}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="10" cy="10" r="7.25" />
-            <path d="M6.75 10.25l2.25 2.25 4.25-4.5" />
-          </svg>
-          <span
-            role="status"
-            data-ux-key={uxKeys.multiUnitUtilitySplitterI201ImportDone}
-          >
-            정산 파일을 불러왔습니다.
-          </span>
-        </p>
-      )}
+      {/* 완료 문구가 처음 끼워질 때도 스크린 리더가 읽도록 늘 있는 알림 자리 안에 둔다 */}
+      <div aria-live="polite">
+        {notice?.kind === "done" && (
+          <p className="mt-2 flex gap-1.5 text-label text-ink">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 20 20"
+              className="mt-px size-5 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.75}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="10" cy="10" r="7.25" />
+              <path d="M6.75 10.25l2.25 2.25 4.25-4.5" />
+            </svg>
+            <span
+              role="status"
+              data-ux-key={uxKeys.multiUnitUtilitySplitterI201ImportDone}
+            >
+              정산 파일을 불러왔습니다.
+            </span>
+          </p>
+        )}
+      </div>
       {showError && (
         <p id={errorId} className="mt-2 flex gap-1.5 text-label text-error">
           <svg

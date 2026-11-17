@@ -180,7 +180,8 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
     saveDraft(input);
     if (splitBill(input).ok) {
       saveSettlement(input);
-      setHasSaved(true);
+      // 저장소를 못 쓰는 브라우저에서는 다음 달 정산을 시작할 수 없으니 실제로 저장됐을 때만 버튼을 보인다
+      if (loadSettlement() !== null) setHasSaved(true);
     }
   }
 

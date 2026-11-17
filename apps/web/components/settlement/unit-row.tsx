@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { formatRatio, formatWon } from "../../lib/format";
+import { MAX_UNIT_NAME_LENGTH } from "../../lib/settlement-file";
 import type { UnitResult } from "../../lib/split";
 import { uxKeys } from "../../lib/ux-keys";
 import {
@@ -64,6 +65,8 @@ export function UnitRow({
             id={`${id}-name`}
             data-ux-key={uxKeys.multiUnitUtilitySplitterI201UnitName}
             type="text"
+            // 정산 파일 검사가 받는 길이와 맞춰 내보낸 파일을 다시 불러올 수 있게 한다
+            maxLength={MAX_UNIT_NAME_LENGTH}
             value={unit.name}
             placeholder={`${101 + index}호`}
             onChange={(event) => onChange("name", event.target.value)}

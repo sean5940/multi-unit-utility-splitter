@@ -59,8 +59,8 @@ function byKey(key: string): Element | null {
   return container.querySelector(`[data-ux-key="${key}"]`);
 }
 
-// 숨긴 파일 칸에 파일 하나를 고른 것처럼 넣고 다 읽을 때까지 기다린다
-async function pickFile(file: File): Promise<void> {
+// 숨긴 파일 칸에 파일 하나를 고른 것처럼 넣고, 다 읽어 결과 문구(shownKey)가 보일 때까지 기다린다
+async function pickFile(file: File, shownKey: string): Promise<void> {
   const fileInput =
     container.querySelector<HTMLInputElement>('input[type="file"]');
   if (fileInput === null) throw new Error("파일 칸이 없다");
@@ -70,7 +70,13 @@ async function pickFile(file: File): Promise<void> {
   });
   await act(async () => {
     fileInput.dispatchEvent(new Event("change", { bubbles: true }));
-    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+  // FileReader 가 끝나는 시점을 모르니 act 로 갱신을 비우며 문구가 생길 때까지 다시 본다
+  await vi.waitFor(async () => {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(byKey(shownKey)).not.toBeNull();
   });
 }
 
@@ -79,12 +85,12 @@ test("오류 문구가 보일 때 올바른 정산 파일을 고르면 오류 �
   act(() =>
     root.render(createElement(SettlementFileBar, { input: SHOWN, onImport })),
   );
-  await pickFile(memoFile);
+  await pickFile(memoFile, uxKeys.multiUnitUtilitySplitterI201ImportError);
   const importButton = byKey(uxKeys.multiUnitUtilitySplitterI201FileImport);
   expect(byKey(uxKeys.multiUnitUtilitySplitterI201ImportError)).not.toBeNull();
   expect(importButton?.getAttribute("aria-describedby")).toBeTruthy();
 
-  await pickFile(validFile);
+  await pickFile(validFile, uxKeys.multiUnitUtilitySplitterI201ImportDone);
 
   expect(byKey(uxKeys.multiUnitUtilitySplitterI201ImportError)).toBeNull();
   expect(importButton?.getAttribute("aria-describedby")).toBeNull();
