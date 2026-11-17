@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, type FormEvent, type JSX } from "react";
 import { track } from "../../lib/analytics";
-import type { Plan } from "../../lib/plan";
+import type { Plan, PricingSource } from "../../lib/plan";
 import { isValidEmail, submitPreregistration } from "../../lib/preregister";
 import { uxKeys } from "../../lib/ux-keys";
 import { errorBorderClass, FieldError } from "../settlement/unit-row";
@@ -13,8 +13,15 @@ const FORMAT_ERROR =
 const fieldClass =
   "h-11 w-full rounded-control bg-raised px-3 text-body text-ink outline-none placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-action";
 
-// 출시 알림 사전 등록. 저장이 실패해도 적은 이메일은 칸에 그대로 둔다
-export function PreregForm({ plan }: { plan: Plan | null }): JSX.Element {
+// 출시 알림 사전 등록. 저장이 실패해도 적은 이메일은 칸에 그대로 둔다.
+// 퇴실 페이지에서 들어와(source=moveout) 등록에 성공하면 moveout_preregister_submit 도 보낸다
+export function PreregForm({
+  plan,
+  source,
+}: {
+  plan: Plan | null;
+  source?: PricingSource | null;
+}): JSX.Element {
   const [email, setEmail] = useState("");
   const [phase, setPhase] = useState<"idle" | "loading" | "done">("idle");
   // 형식 오류와 저장 실패는 한 번에 하나만 보인다
@@ -37,7 +44,14 @@ export function PreregForm({ plan }: { plan: Plan | null }): JSX.Element {
     const result = await submitPreregistration(email, plan);
     if (result.ok) {
       setPhase("done");
-      track({ name: "preregister_submit", params: { plan: plan ?? "none" } });
+      const eventPlan = plan ?? "none";
+      track({ name: "preregister_submit", params: { plan: eventPlan } });
+      if (source === "moveout") {
+        track({
+          name: "moveout_preregister_submit",
+          params: { plan: eventPlan },
+        });
+      }
       return;
     }
     setPhase("idle");
