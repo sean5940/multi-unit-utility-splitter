@@ -1,8 +1,18 @@
 rules_version = '2';
 
-// 스텁: 모든 읽기·쓰기를 거부한다. preregistrations create 규칙은 TASK-2 가 채운다
+// 사전 등록(preregistrations) 생성만 받고 나머지 읽기·쓰기는 모두 거부한다
 service cloud.firestore {
   match /databases/{database}/documents {
+    match /preregistrations/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['email', 'plan', 'createdAt'])
+        && request.resource.data.keys().hasAll(['email', 'plan', 'createdAt'])
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && (request.resource.data.plan == null || request.resource.data.plan in ['monthly', 'yearly'])
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if false;
+    }
     match /{document=**} {
       allow read, write: if false;
     }
