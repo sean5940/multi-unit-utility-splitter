@@ -12,6 +12,7 @@ import { SETTLEMENT_STORAGE_KEY } from "../../lib/storage";
 import { uxKeys } from "../../lib/ux-keys";
 import { BASE_INPUT } from "../../test/acceptance/support/i2-base";
 import { DAYS_INPUT, METER_INPUT } from "../../test/acceptance/support/i3-base";
+import { TWO_MONTH_INPUT } from "../../test/acceptance/support/i4-base";
 
 // 화면 요소는 data-ux-key 속성(uxKeys 상수 값)으로 찾는다
 export const K = {
@@ -450,4 +451,54 @@ export async function enterMoveoutDaysInput(page: Page): Promise<void> {
     String(DAYS_INPUT.monthShare.water),
   );
   await clickVisible(byKey(page, K3.dayruleActual));
+}
+
+// 4차 퇴실 일할 계산 화면 요소. 속성 이름은 Key 끝 이름을 camelCase 로 쓴 것이다
+export const K4 = {
+  moveoutDateError: uxKeys.multiUnitUtilitySplitterI401MoveoutDateError,
+  startDateError: uxKeys.multiUnitUtilitySplitterI401StartDateError,
+  monthShareHint: uxKeys.multiUnitUtilitySplitterI401MonthShareHint,
+  segmentRow: uxKeys.multiUnitUtilitySplitterI401SegmentRow,
+  segmentBasis: uxKeys.multiUnitUtilitySplitterI401SegmentBasis,
+  segmentShare: uxKeys.multiUnitUtilitySplitterI401SegmentShare,
+  capNote: uxKeys.multiUnitUtilitySplitterI401CapNote,
+  monthError: uxKeys.multiUnitUtilitySplitterI402MonthError,
+} as const;
+
+// 값을 넣고 Tab 으로 칸을 떠난다(날짜 칸의 오류는 칸을 떠날 때 나타난다)
+export async function fillAndLeave(
+  locator: Locator,
+  value: string,
+): Promise<void> {
+  await fillVisible(locator, value);
+  await locator.press("Tab");
+}
+
+// aria-describedby 에 든 id 목록
+export async function describedByIds(locator: Locator): Promise<string[]> {
+  return ((await locator.getAttribute("aria-describedby")) ?? "").split(/\s+/);
+}
+
+// 일수 기준 입력을 일할 시작일·퇴실일을 지정해 넣는다. 시작일을 먼저, 퇴실일을 마지막에 넣어
+// 시작일 자동 채움이 끼어들지 않고 퇴실일을 떠나는 순간에야 결과가 처음 나온다
+export async function enterMoveoutDaysInputWith(
+  page: Page,
+  dates: { startDate: string; moveoutDate: string },
+): Promise<void> {
+  await fillVisible(byKey(page, K3.unitName), DAYS_INPUT.unitName);
+  await clickVisible(byKey(page, K3.utilityWater));
+  await clickVisible(byKey(page, K3.basisDays));
+  await clickVisible(byKey(page, K3.dayruleActual));
+  await fillVisible(
+    byKey(page, K3.monthShare).first(),
+    String(DAYS_INPUT.monthShare.water),
+  );
+  await fillVisible(byKey(page, K3.startDate), dates.startDate);
+  await fillAndLeave(byKey(page, K3.moveoutDate), dates.moveoutDate);
+}
+
+// 두 달 기준 입력: 일수 기준 입력을 넣고 일할 시작일만 2026-11-21 로 바꾼다
+export async function enterMoveoutTwoMonthInput(page: Page): Promise<void> {
+  await enterMoveoutDaysInput(page);
+  await fillVisible(byKey(page, K3.startDate), TWO_MONTH_INPUT.startDate);
 }
