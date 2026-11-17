@@ -102,8 +102,7 @@ export type MoveoutError =
   | { kind: "meter_decreased"; utility: MoveoutUtility } // AC-i3-003, 01.meter_error
   | { kind: "date_format"; field: MoveoutDateField } // AC-i4-003, i4.01.moveout_date_error | i4.01.start_date_error
   | { kind: "moveout_before_start" } // AC-i4-002, i4.01.moveout_date_error
-  | { kind: "start_too_early" } // AC-i4-002, i4.01.start_date_error
-  | { kind: "date_out_of_range" }; // AC-i3-003, 01.date_error. TASK-1 이 뺀다
+  | { kind: "start_too_early" }; // AC-i4-002, i4.01.start_date_error
 
 export type MoveoutOutcome =
   | { ok: true; result: MoveoutResult }
