@@ -183,7 +183,10 @@ export function MoveoutCalculator({ pageUrl }: { pageUrl: string | null }) {
   useEffect(() => {
     if (!granted || !calcOk || calcSentRef.current) return;
     calcSentRef.current = true;
-    track({ name: "moveout_calc_complete", params: moveoutParams(input) });
+    track({
+      name: "moveout_calc_complete",
+      params: { ...moveoutParams(input), span: "one_month" },
+    });
   }, [granted, calcOk, input]);
 
   function update(patch: Partial<MoveoutInput>) {

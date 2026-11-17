@@ -140,6 +140,11 @@ export function isEmptyInput(input: SettlementInput): boolean {
   );
 }
 
+// input.month 가 YYYY-MM 이 아니면 true('' 포함). 스텁: TASK-2 가 채운다
+export function isSettlementMonthMissing(_input: SettlementInput): boolean {
+  return false;
+}
+
 export function downloadSettlement(input: SettlementInput): void {
   const blob = new Blob([serializeSettlement(input)], {
     type: "application/json",

@@ -2,11 +2,14 @@ import type {
   DayRule,
   MoveoutBasis,
   MoveoutInput,
+  MoveoutResult,
+  MoveoutSpan,
   MoveoutUtilityChoice,
 } from "./moveout";
 
 export const MOVEOUT_REFERRAL_KEY = "muus.moveout_ref.v1"; // sessionStorage, 「매달 호실 정산하기」 클릭 시각(ISO)
 export const MOVEOUT_REFERRAL_TTL_MS = 1_800_000; // 30분(GA4 세션 제한 시간)
+export const MOVEOUT_CALC_MARK_KEY = "muus.moveout_calc.v1"; // sessionStorage, moveout_calc_complete 를 보낸 시각(ISO)
 
 const SEARCH_ENGINE_HOST =
   /^(?:.+\.)?(?:google|naver|daum|bing|yahoo|duckduckgo|zum)\.(?:co\.)?[a-z]{2,}$/;
@@ -58,4 +61,27 @@ export function moveoutParams(input: MoveoutInput): {
   return basis === "days"
     ? { basis, utility, day_rule: input.dayRule }
     : { basis, utility };
+}
+
+// moveout_calc_complete 를 보낸 시각을 표지로 남긴다. 스텁: TASK-1 이 채운다
+export function markMoveoutCalc(_now: Date = new Date()): void {
+  // 스텁: TASK-1 이 채운다
+}
+
+// 표지가 있고 now 와 30분 안이면 true. 표지를 지우지 않는다. 스텁: TASK-1 이 채운다
+export function hasRecentMoveoutCalc(_now: Date = new Date()): boolean {
+  return false;
+}
+
+// moveoutParams(input) 에 span 을 더한 값. 스텁: TASK-1 이 채운다
+export function moveoutCalcParams(
+  _input: MoveoutInput,
+  _result: MoveoutResult,
+): {
+  basis: MoveoutBasis;
+  utility: MoveoutUtilityChoice;
+  day_rule?: DayRule;
+  span: MoveoutSpan;
+} {
+  return { basis: "meter", utility: "electric", span: "one_month" };
 }

@@ -2,6 +2,7 @@ import { formatWon } from "./format";
 import {
   utilityUnit,
   type DayRule,
+  type DaySegment,
   type MoveoutResult,
   type UtilityShare,
 } from "./moveout";
@@ -9,6 +10,8 @@ import {
 export const MOVEOUT_REFERENCE_NOTE =
   "사설 계량기 눈금이나 거주 일수로 나눈 참고 금액입니다.";
 export const MOVEOUT_PATH = "/moveout";
+export const FIXED30_CAP_NOTE =
+  "30일 고정 기준이라 한 달 몫을 넘지 않게 묶었습니다.";
 
 const UTILITY_LABEL = { electric: "전기", water: "수도" } as const;
 
@@ -57,6 +60,11 @@ export function buildMoveoutNotice(
     `계산한 곳 ${pageUrl}`,
   );
   return lines.join("\n");
+}
+
+// '11월 10일 ÷ 30일'. 스텁: TASK-1 이 채운다
+export function segmentBasisLabel(_segment: DaySegment): string {
+  return "";
 }
 
 // siteUrl 이 있으면 new URL(MOVEOUT_PATH, siteUrl).toString(). 없거나 주소가 아니면 null
