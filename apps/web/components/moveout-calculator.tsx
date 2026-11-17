@@ -110,6 +110,18 @@ function selectedUtilities(choice: MoveoutUtilityChoice): MoveoutUtility[] {
   return choice === "both" ? ["electric", "water"] : [choice];
 }
 
+// document.referrer 는 앱 안 이동에서 바뀌지 않는다. 그래서 검색 유입은 문서를 처음 연 주소가
+// 퇴실 페이지이고 그 문서에서 아직 한 번도 세지 않았을 때만 본다
+let landingChecked = false;
+
+function isDocumentLanding(): boolean {
+  if (landingChecked) return false;
+  landingChecked = true;
+  const [entry] = performance.getEntriesByType("navigation");
+  if (entry === undefined) return true;
+  return new URL(entry.name).pathname === window.location.pathname;
+}
+
 // 퇴실 입력은 이 컴포넌트 상태에만 둔다. 다른 화면에 다녀오면 빈 입력으로 다시 연다.
 // pageUrl 은 빌드 때 정한 퇴실 페이지 주소다. 없으면 안내 문자에 지금 연 사이트 주소를 쓴다
 export function MoveoutCalculator({ pageUrl }: { pageUrl: string | null }) {
@@ -151,7 +163,10 @@ export function MoveoutCalculator({ pageUrl }: { pageUrl: string | null }) {
       if (viewSentRef.current) return;
       viewSentRef.current = true;
       track({ name: "moveout_view", params: {} });
-      if (isOrganicSearchLanding(document.referrer, window.location.search)) {
+      if (
+        isDocumentLanding() &&
+        isOrganicSearchLanding(document.referrer, window.location.search)
+      ) {
         track({ name: "moveout_organic_view", params: {} });
       }
     }
