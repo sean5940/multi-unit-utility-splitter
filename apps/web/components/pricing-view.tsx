@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, type JSX } from "react";
 import { track } from "../lib/analytics";
+import { hasRecentMoveoutCalc } from "../lib/moveout-analytics";
 import { parsePlan, parsePricingSource } from "../lib/plan";
 import { PlanList } from "./pricing/plan-list";
 import { PreregForm } from "./pricing/prereg-form";
@@ -20,6 +21,9 @@ export function PricingView(): JSX.Element {
     if (source === "moveout") {
       track({ name: "pricing_view", params: { source: "moveout" } });
       track({ name: "moveout_pricing_view", params: {} });
+      if (hasRecentMoveoutCalc()) {
+        track({ name: "moveout_calc_pricing_view", params: {} });
+      }
       return;
     }
     track({ name: "pricing_view", params: { source: "page" } });

@@ -63,25 +63,36 @@ export function moveoutParams(input: MoveoutInput): {
     : { basis, utility };
 }
 
-// moveout_calc_complete 를 보낸 시각을 표지로 남긴다. 스텁: TASK-1 이 채운다
-export function markMoveoutCalc(_now: Date = new Date()): void {
-  // 스텁: TASK-1 이 채운다
+// moveout_calc_complete 를 보낸 시각을 표지로 남긴다
+export function markMoveoutCalc(now: Date = new Date()): void {
+  try {
+    sessionStorage.setItem(MOVEOUT_CALC_MARK_KEY, now.toISOString());
+  } catch {
+    // 저장소에 쓰지 못하면 표지를 남기지 않는다
+  }
 }
 
-// 표지가 있고 now 와 30분 안이면 true. 표지를 지우지 않는다. 스텁: TASK-1 이 채운다
-export function hasRecentMoveoutCalc(_now: Date = new Date()): boolean {
-  return false;
+// 표지가 있고 now 와 30분 안이면 true. 표지를 지우지 않는다
+export function hasRecentMoveoutCalc(now: Date = new Date()): boolean {
+  try {
+    const marked = sessionStorage.getItem(MOVEOUT_CALC_MARK_KEY);
+    if (marked === null) return false;
+    const elapsed = now.getTime() - Date.parse(marked);
+    return elapsed >= 0 && elapsed <= MOVEOUT_REFERRAL_TTL_MS;
+  } catch {
+    return false;
+  }
 }
 
-// moveoutParams(input) 에 span 을 더한 값. 스텁: TASK-1 이 채운다
+// moveoutParams(input) 에 span 을 더한 값
 export function moveoutCalcParams(
-  _input: MoveoutInput,
-  _result: MoveoutResult,
+  input: MoveoutInput,
+  result: MoveoutResult,
 ): {
   basis: MoveoutBasis;
   utility: MoveoutUtilityChoice;
   day_rule?: DayRule;
   span: MoveoutSpan;
 } {
-  return { basis: "meter", utility: "electric", span: "one_month" };
+  return { ...moveoutParams(input), span: result.span };
 }
