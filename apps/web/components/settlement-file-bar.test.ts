@@ -1,0 +1,98 @@
+// @vitest-environment jsdom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { SettlementInput } from "../lib/split";
+import { uxKeys } from "../lib/ux-keys";
+import { SettlementFileBar } from "./settlement-file-bar";
+
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+
+const SHOWN: SettlementInput = {
+  month: "2026-11",
+  utility: "electric",
+  billTotal: 90000,
+  billUsage: null,
+  method: "proportional",
+  units: [{ name: "101호", prev: 1000, curr: 1100 }],
+};
+
+// 이 정산기가 내보낸 꼴을 글자로 직접 쓴 파일
+const validFile = new File(
+  [
+    JSON.stringify({
+      format: "hosil-utility-split/settlement",
+      version: 1,
+      exportedAt: "2026-11-17T00:00:00.000Z",
+      settlement: {
+        month: "2026-10",
+        utility: "water",
+        billTotal: 30000,
+        billUsage: null,
+        method: "equal",
+        units: [{ name: "201호", prev: 10, curr: 20 }],
+      },
+    }),
+  ],
+  "공과금정산-2026-10.json",
+  { type: "application/json" },
+);
+const memoFile = new File(["101호 1100"], "memo.txt", { type: "text/plain" });
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+function byKey(key: string): Element | null {
+  return container.querySelector(`[data-ux-key="${key}"]`);
+}
+
+// 숨긴 파일 칸에 파일 하나를 고른 것처럼 넣고 다 읽을 때까지 기다린다
+async function pickFile(file: File): Promise<void> {
+  const fileInput =
+    container.querySelector<HTMLInputElement>('input[type="file"]');
+  if (fileInput === null) throw new Error("파일 칸이 없다");
+  Object.defineProperty(fileInput, "files", {
+    configurable: true,
+    value: [file],
+  });
+  await act(async () => {
+    fileInput.dispatchEvent(new Event("change", { bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+}
+
+test("오류 문구가 보일 때 올바른 정산 파일을 고르면 오류 문구가 완료 문구로 바뀌고 불러오기 버튼이 더는 오류를 가리키지 않는다", async () => {
+  const onImport = vi.fn();
+  act(() =>
+    root.render(createElement(SettlementFileBar, { input: SHOWN, onImport })),
+  );
+  await pickFile(memoFile);
+  const importButton = byKey(uxKeys.multiUnitUtilitySplitterI201FileImport);
+  expect(byKey(uxKeys.multiUnitUtilitySplitterI201ImportError)).not.toBeNull();
+  expect(importButton?.getAttribute("aria-describedby")).toBeTruthy();
+
+  await pickFile(validFile);
+
+  expect(byKey(uxKeys.multiUnitUtilitySplitterI201ImportError)).toBeNull();
+  expect(importButton?.getAttribute("aria-describedby")).toBeNull();
+  expect(
+    byKey(uxKeys.multiUnitUtilitySplitterI201ImportDone)?.textContent,
+  ).toBe("정산 파일을 불러왔습니다.");
+  expect(onImport).toHaveBeenCalledTimes(1);
+  expect(onImport).toHaveBeenCalledWith(
+    expect.objectContaining({ month: "2026-10", utility: "water" }),
+  );
+});
