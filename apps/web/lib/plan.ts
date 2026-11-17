@@ -11,11 +11,9 @@ export function pricingHref(plan: Plan): string {
 
 export type PricingSource = "moveout";
 
-// 'moveout' 말고는 null. 스텁: 가격 화면 구현 task 가 채운다
-export function parsePricingSource(
-  _value: string | null,
-): PricingSource | null {
-  return null;
+// 주소의 source 는 'moveout' 과 정확히 같을 때만 받는다
+export function parsePricingSource(value: string | null): PricingSource | null {
+  return value === "moveout" ? "moveout" : null;
 }
 
 export const MOVEOUT_PRICING_HREF = "/pricing?source=moveout";
