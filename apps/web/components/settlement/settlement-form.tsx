@@ -61,12 +61,12 @@ const UTILITY_OPTIONS = [
   {
     value: "electric",
     label: "전기",
-    uxKey: uxKeys.multiUnitUtilitySplitter01UtilityElectric,
+    uxKey: uxKeys.multiUnitUtilitySplitterI201UtilityElectric,
   },
   {
     value: "water",
     label: "수도",
-    uxKey: uxKeys.multiUnitUtilitySplitter01UtilityWater,
+    uxKey: uxKeys.multiUnitUtilitySplitterI201UtilityWater,
   },
 ] as const satisfies readonly SegmentOption<Utility>[];
 
@@ -74,17 +74,17 @@ const METHOD_OPTIONS = [
   {
     value: "proportional",
     label: "사용량 비례",
-    uxKey: uxKeys.multiUnitUtilitySplitter01MethodProportional,
+    uxKey: uxKeys.multiUnitUtilitySplitterI201MethodProportional,
   },
   {
     value: "equal",
     label: "균등",
-    uxKey: uxKeys.multiUnitUtilitySplitter01MethodEqual,
+    uxKey: uxKeys.multiUnitUtilitySplitterI201MethodEqual,
   },
   {
     value: "common_split",
     label: "공용분 분리",
-    uxKey: uxKeys.multiUnitUtilitySplitter01MethodCommon,
+    uxKey: uxKeys.multiUnitUtilitySplitterI201MethodCommon,
   },
 ] as const satisfies readonly SegmentOption<Method>[];
 
@@ -225,7 +225,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
         {initial.hasSaved && (
           <button
             type="button"
-            data-ux-key={uxKeys.multiUnitUtilitySplitter01NextMonth}
+            data-ux-key={uxKeys.multiUnitUtilitySplitterI201NextMonth}
             onClick={startNextMonth}
             className="h-11 shrink-0 rounded-control border border-hairline bg-raised px-4 text-body font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-action"
           >
@@ -246,7 +246,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
           </label>
           <input
             id={`${id}-month`}
-            data-ux-key={uxKeys.multiUnitUtilitySplitter01BillMonth}
+            data-ux-key={uxKeys.multiUnitUtilitySplitterI201BillMonth}
             type="month"
             value={form.month}
             onChange={(event) => update({ month: event.target.value })}
@@ -265,7 +265,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
           </label>
           <input
             id={`${id}-total`}
-            data-ux-key={uxKeys.multiUnitUtilitySplitter01BillTotal}
+            data-ux-key={uxKeys.multiUnitUtilitySplitterI201BillTotal}
             type="text"
             inputMode="numeric"
             autoComplete="off"
@@ -287,7 +287,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
           </label>
           <input
             id={`${id}-usage`}
-            data-ux-key={uxKeys.multiUnitUtilitySplitter01BillUsage}
+            data-ux-key={uxKeys.multiUnitUtilitySplitterI201BillUsage}
             type="text"
             inputMode="numeric"
             autoComplete="off"
@@ -310,7 +310,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
           {usageSumExceeded && (
             <FieldError
               id={usageErrorId}
-              uxKey={uxKeys.multiUnitUtilitySplitter01UsageSumError}
+              uxKey={uxKeys.multiUnitUtilitySplitterI201UsageSumError}
               message={USAGE_SUM_ERROR}
             />
           )}
@@ -349,7 +349,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
         <button
           type="button"
           ref={unitAddRef}
-          data-ux-key={uxKeys.multiUnitUtilitySplitter01UnitAdd}
+          data-ux-key={uxKeys.multiUnitUtilitySplitterI201UnitAdd}
           onClick={addUnit}
           className="mt-3 h-11 w-full rounded-control border border-hairline bg-raised text-body font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-action"
         >
@@ -367,7 +367,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
         result.commonUsage !== null &&
         result.commonPerUnit !== null && (
           <p
-            data-ux-key={uxKeys.multiUnitUtilitySplitter01CommonShare}
+            data-ux-key={uxKeys.multiUnitUtilitySplitterI201CommonShare}
             className="mt-6 text-body text-ink tabular-nums"
           >
             {`공용분 ${formatWon(result.commonAmount)}(사용량 ${result.commonUsage})을 호실마다 ${formatWon(result.commonPerUnit)}씩 더했습니다.`}
