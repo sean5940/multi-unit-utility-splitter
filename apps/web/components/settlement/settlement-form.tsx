@@ -19,6 +19,7 @@ import {
   FREE_UNIT_LIMIT,
   splitBill,
   type Method,
+  type SettlementInput,
   type Utility,
 } from "../../lib/split";
 import {
@@ -30,6 +31,7 @@ import {
 } from "../../lib/storage";
 import { uxKeys } from "../../lib/ux-keys";
 import { ConsentBanner } from "../consent-banner";
+import { SettlementFileBar } from "../settlement-file-bar";
 import { BottomBar } from "./bottom-bar";
 import { BottomDock } from "./bottom-dock";
 import {
@@ -61,12 +63,12 @@ const UTILITY_OPTIONS = [
   {
     value: "electric",
     label: "전기",
-    uxKey: uxKeys.multiUnitUtilitySplitter01UtilityElectric,
+    uxKey: uxKeys.multiUnitUtilitySplitterI201UtilityElectric,
   },
   {
     value: "water",
     label: "수도",
-    uxKey: uxKeys.multiUnitUtilitySplitter01UtilityWater,
+    uxKey: uxKeys.multiUnitUtilitySplitterI201UtilityWater,
   },
 ] as const satisfies readonly SegmentOption<Utility>[];
 
@@ -74,17 +76,17 @@ const METHOD_OPTIONS = [
   {
     value: "proportional",
     label: "사용량 비례",
-    uxKey: uxKeys.multiUnitUtilitySplitter01MethodProportional,
+    uxKey: uxKeys.multiUnitUtilitySplitterI201MethodProportional,
   },
   {
     value: "equal",
     label: "균등",
-    uxKey: uxKeys.multiUnitUtilitySplitter01MethodEqual,
+    uxKey: uxKeys.multiUnitUtilitySplitterI201MethodEqual,
   },
   {
     value: "common_split",
     label: "공용분 분리",
-    uxKey: uxKeys.multiUnitUtilitySplitter01MethodCommon,
+    uxKey: uxKeys.multiUnitUtilitySplitterI201MethodCommon,
   },
 ] as const satisfies readonly SegmentOption<Method>[];
 
@@ -101,7 +103,7 @@ function emptyForm(hydrated: boolean): FormState {
 }
 
 // 같은 탭의 작성 중 입력(draft) → 저장된 정산 → 빈 상태 순으로 채운다.
-// 「다음 달 정산 시작」 은 화면을 열 때 저장된 정산이 있었을 때만 보인다
+// 「다음 달 정산 시작」 은 화면을 열 때 저장된 정산이 있었거나 완결된 정산 파일을 불러온 뒤에 보인다
 function initialState(hydrated: boolean): {
   form: FormState;
   hasSaved: boolean;
@@ -130,6 +132,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
   const router = useRouter();
   const [initial] = useState(() => initialState(hydrated));
   const [form, setForm] = useState<FormState>(initial.form);
+  const [hasSaved, setHasSaved] = useState(initial.hasSaved);
   const limitDialogRef = useRef<HTMLDialogElement>(null);
   const unitAddRef = useRef<HTMLButtonElement>(null);
   // 이 화면을 연 뒤 이번 달 눈금을 사용자가 처음 바꿨는지. 동의 여부와 상관없이 켜서
@@ -141,7 +144,8 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
     () => undefined,
   );
 
-  const outcome = splitBill(toInput(form));
+  const currentInput = toInput(form);
+  const outcome = splitBill(currentInput);
   const result = outcome.ok ? outcome.result : null;
   const errors = outcome.ok ? [] : outcome.errors;
   const decreasedUnits = new Set(
@@ -168,6 +172,17 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
   function startNextMonth() {
     const saved = loadSettlement();
     if (saved) setForm(fromInput(nextMonthInput(saved)));
+  }
+
+  // 파일 내용으로 입력을 덮어쓰고 바로 저장한다. changeUnit 을 거치지 않아 calc_start 로 세지 않는다
+  function importSettlement(input: SettlementInput) {
+    setForm(fromInput(input));
+    saveDraft(input);
+    if (splitBill(input).ok) {
+      saveSettlement(input);
+      // 저장소를 못 쓰는 브라우저에서는 다음 달 정산을 시작할 수 없으니 실제로 저장됐을 때만 버튼을 보인다
+      if (loadSettlement() !== null) setHasSaved(true);
+    }
   }
 
   function openNotice() {
@@ -222,10 +237,10 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
     <>
       <header className="flex items-center justify-between gap-3">
         <h1 className="text-title font-bold">공과금 정산</h1>
-        {initial.hasSaved && (
+        {hasSaved && (
           <button
             type="button"
-            data-ux-key={uxKeys.multiUnitUtilitySplitter01NextMonth}
+            data-ux-key={uxKeys.multiUnitUtilitySplitterI201NextMonth}
             onClick={startNextMonth}
             className="h-11 shrink-0 rounded-control border border-hairline bg-raised px-4 text-body font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-action"
           >
@@ -233,11 +248,12 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
           </button>
         )}
       </header>
-      {!initial.hasSaved && (
+      {!hasSaved && (
         <p className="mt-2 text-body text-ink-muted">
           고지서 총액과 호실 눈금을 넣으면 호실별 금액이 나옵니다.
         </p>
       )}
+      <SettlementFileBar input={currentInput} onImport={importSettlement} />
 
       <section className="mt-6 flex flex-col gap-4 rounded-surface bg-raised p-4">
         <div className="flex flex-col gap-1">
@@ -246,7 +262,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
           </label>
           <input
             id={`${id}-month`}
-            data-ux-key={uxKeys.multiUnitUtilitySplitter01BillMonth}
+            data-ux-key={uxKeys.multiUnitUtilitySplitterI201BillMonth}
             type="month"
             value={form.month}
             onChange={(event) => update({ month: event.target.value })}
@@ -265,7 +281,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
           </label>
           <input
             id={`${id}-total`}
-            data-ux-key={uxKeys.multiUnitUtilitySplitter01BillTotal}
+            data-ux-key={uxKeys.multiUnitUtilitySplitterI201BillTotal}
             type="text"
             inputMode="numeric"
             autoComplete="off"
@@ -287,7 +303,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
           </label>
           <input
             id={`${id}-usage`}
-            data-ux-key={uxKeys.multiUnitUtilitySplitter01BillUsage}
+            data-ux-key={uxKeys.multiUnitUtilitySplitterI201BillUsage}
             type="text"
             inputMode="numeric"
             autoComplete="off"
@@ -310,7 +326,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
           {usageSumExceeded && (
             <FieldError
               id={usageErrorId}
-              uxKey={uxKeys.multiUnitUtilitySplitter01UsageSumError}
+              uxKey={uxKeys.multiUnitUtilitySplitterI201UsageSumError}
               message={USAGE_SUM_ERROR}
             />
           )}
@@ -349,7 +365,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
         <button
           type="button"
           ref={unitAddRef}
-          data-ux-key={uxKeys.multiUnitUtilitySplitter01UnitAdd}
+          data-ux-key={uxKeys.multiUnitUtilitySplitterI201UnitAdd}
           onClick={addUnit}
           className="mt-3 h-11 w-full rounded-control border border-hairline bg-raised text-body font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-action"
         >
@@ -367,7 +383,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
         result.commonUsage !== null &&
         result.commonPerUnit !== null && (
           <p
-            data-ux-key={uxKeys.multiUnitUtilitySplitter01CommonShare}
+            data-ux-key={uxKeys.multiUnitUtilitySplitterI201CommonShare}
             className="mt-6 text-body text-ink tabular-nums"
           >
             {`공용분 ${formatWon(result.commonAmount)}(사용량 ${result.commonUsage})을 호실마다 ${formatWon(result.commonPerUnit)}씩 더했습니다.`}

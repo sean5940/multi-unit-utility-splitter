@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { formatRatio, formatWon } from "../../lib/format";
+import { MAX_UNIT_NAME_LENGTH } from "../../lib/settlement-file";
 import type { UnitResult } from "../../lib/split";
 import { uxKeys } from "../../lib/ux-keys";
 import {
@@ -52,7 +53,7 @@ export function UnitRow({
 
   return (
     <li
-      data-ux-key={uxKeys.multiUnitUtilitySplitter01UnitRow}
+      data-ux-key={uxKeys.multiUnitUtilitySplitterI201UnitRow}
       className="flex flex-col gap-3 px-4 py-4"
     >
       <div className="flex items-end gap-2">
@@ -62,8 +63,10 @@ export function UnitRow({
           </label>
           <input
             id={`${id}-name`}
-            data-ux-key={uxKeys.multiUnitUtilitySplitter01UnitName}
+            data-ux-key={uxKeys.multiUnitUtilitySplitterI201UnitName}
             type="text"
+            // 정산 파일 검사가 받는 길이와 맞춰 내보낸 파일을 다시 불러올 수 있게 한다
+            maxLength={MAX_UNIT_NAME_LENGTH}
             value={unit.name}
             placeholder={`${101 + index}호`}
             onChange={(event) => onChange("name", event.target.value)}
@@ -72,7 +75,7 @@ export function UnitRow({
         </div>
         <button
           type="button"
-          data-ux-key={uxKeys.multiUnitUtilitySplitter01UnitRemove}
+          data-ux-key={uxKeys.multiUnitUtilitySplitterI201UnitRemove}
           aria-label={`${displayName} 삭제`}
           disabled={!canRemove}
           onClick={onRemove}
@@ -99,7 +102,7 @@ export function UnitRow({
           </label>
           <input
             id={`${id}-prev`}
-            data-ux-key={uxKeys.multiUnitUtilitySplitter01UnitPrev}
+            data-ux-key={uxKeys.multiUnitUtilitySplitterI201UnitPrev}
             type="text"
             inputMode="numeric"
             autoComplete="off"
@@ -120,7 +123,7 @@ export function UnitRow({
           </label>
           <input
             id={`${id}-curr`}
-            data-ux-key={uxKeys.multiUnitUtilitySplitter01UnitCurr}
+            data-ux-key={uxKeys.multiUnitUtilitySplitterI201UnitCurr}
             type="text"
             inputMode="numeric"
             autoComplete="off"
@@ -145,13 +148,13 @@ export function UnitRow({
       {showReadingError && (
         <FieldError
           id={errorId}
-          uxKey={uxKeys.multiUnitUtilitySplitter01ReadingError}
+          uxKey={uxKeys.multiUnitUtilitySplitterI201ReadingError}
           message={READING_ERROR}
         />
       )}
       {result && (
         <div
-          data-ux-key={uxKeys.multiUnitUtilitySplitter01ResultRow}
+          data-ux-key={uxKeys.multiUnitUtilitySplitterI201ResultRow}
           className="flex items-baseline justify-between gap-3"
         >
           <span className="text-label text-ink-muted tabular-nums">
@@ -159,13 +162,13 @@ export function UnitRow({
           </span>
           <span className="flex items-baseline gap-3">
             <span
-              data-ux-key={uxKeys.multiUnitUtilitySplitter01ResultRatio}
+              data-ux-key={uxKeys.multiUnitUtilitySplitterI201ResultRatio}
               className="text-label text-ink-muted tabular-nums"
             >
               {formatRatio(result.ratioPct)}
             </span>
             <span
-              data-ux-key={uxKeys.multiUnitUtilitySplitter01ResultAmount}
+              data-ux-key={uxKeys.multiUnitUtilitySplitterI201ResultAmount}
               className="text-amount font-bold tabular-nums"
             >
               {formatWon(result.amount)}

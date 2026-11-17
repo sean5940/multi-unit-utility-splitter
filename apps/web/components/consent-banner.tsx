@@ -37,7 +37,7 @@ export function ConsentBanner(): JSX.Element | null {
       <div className="flex gap-2">
         <button
           type="button"
-          data-ux-key={uxKeys.multiUnitUtilitySplitter01ConsentReject}
+          data-ux-key={uxKeys.multiUnitUtilitySplitterI201ConsentReject}
           onClick={() => setConsent("denied")}
           className={buttonClass}
         >
@@ -45,7 +45,7 @@ export function ConsentBanner(): JSX.Element | null {
         </button>
         <button
           type="button"
-          data-ux-key={uxKeys.multiUnitUtilitySplitter01ConsentAccept}
+          data-ux-key={uxKeys.multiUnitUtilitySplitterI201ConsentAccept}
           data-sdlc-consent="accept"
           onClick={() => setConsent("granted")}
           className={buttonClass}

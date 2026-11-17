@@ -33,7 +33,7 @@ test("TC-multi-unit-utility-splitter-001 첫 화면에서 사용량 비례·균�
 
   await clickVisible(byKey(page, K.methodEqual));
   await expect(amounts).toHaveText(["30,000원", "30,000원", "30,000원"]);
-  await expect(page.getByText("90,000원", { exact: true })).toBeVisible();
+  await expect(byKey(page, K.totalAmount)).toHaveText("90,000원");
 });
 
 test("TC-multi-unit-utility-splitter-004 공용분 분리를 고르면 금액과 공용분 문장이 보인다", async ({
@@ -75,7 +75,7 @@ test("TC-multi-unit-utility-splitter-006 잘못된 눈금을 넣으면 칸 옆 �
   );
   await expect(thirdCurr).toHaveAttribute("aria-invalid", "true");
   await expect(byKey(page, K.resultAmount)).toHaveCount(0);
-  await expect(page.getByText("계산 전", { exact: true })).toBeVisible();
+  await expect(byKey(page, K.totalAmount)).toHaveText("계산 전");
   await expect(byKey(page, K.noticeOpen)).toBeDisabled();
 
   // 눈금을 TC-001 값으로 되돌린 뒤 공용분 분리에서 고지서 사용량을 호실 합보다 작게 넣는다

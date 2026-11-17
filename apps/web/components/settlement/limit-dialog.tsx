@@ -11,16 +11,16 @@ const PLANS = [
     label: "월 구독",
     price: "월 4,900원",
     start: "월 구독 시작",
-    priceKey: uxKeys.multiUnitUtilitySplitter01LimitPriceMonthly,
-    startKey: uxKeys.multiUnitUtilitySplitter01LimitStartMonthly,
+    priceKey: uxKeys.multiUnitUtilitySplitterI201LimitPriceMonthly,
+    startKey: uxKeys.multiUnitUtilitySplitterI201LimitStartMonthly,
   },
   {
     plan: "yearly",
     label: "연 구독",
     price: "연 39,000원",
     start: "연 구독 시작",
-    priceKey: uxKeys.multiUnitUtilitySplitter01LimitPriceYearly,
-    startKey: uxKeys.multiUnitUtilitySplitter01LimitStartYearly,
+    priceKey: uxKeys.multiUnitUtilitySplitterI201LimitPriceYearly,
+    startKey: uxKeys.multiUnitUtilitySplitterI201LimitStartYearly,
   },
 ] as const;
 
@@ -37,7 +37,7 @@ export function LimitDialog({
   return (
     <dialog
       ref={dialogRef}
-      data-ux-key={uxKeys.multiUnitUtilitySplitter01LimitDialog}
+      data-ux-key={uxKeys.multiUnitUtilitySplitterI201LimitDialog}
       aria-labelledby={titleId}
       onClose={onClose}
       onClick={(event) => {
@@ -53,7 +53,7 @@ export function LimitDialog({
           </h2>
           <button
             type="button"
-            data-ux-key={uxKeys.multiUnitUtilitySplitter01LimitClose}
+            data-ux-key={uxKeys.multiUnitUtilitySplitterI201LimitClose}
             onClick={() => dialogRef.current?.close()}
             className="h-11 shrink-0 rounded-control border border-hairline bg-raised px-4 text-body font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-action"
           >

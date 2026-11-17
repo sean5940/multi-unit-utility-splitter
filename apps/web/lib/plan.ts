@@ -1,0 +1,10 @@
+export type Plan = "monthly" | "yearly";
+
+// 주소의 plan 값은 두 요금제 이름과 정확히 같을 때만 받는다
+export function parsePlan(value: string | null): Plan | null {
+  return value === "monthly" || value === "yearly" ? value : null;
+}
+
+export function pricingHref(plan: Plan): string {
+  return `/pricing?plan=${plan}`;
+}
