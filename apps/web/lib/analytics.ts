@@ -1,3 +1,4 @@
+import type { DayRule, MoveoutBasis, MoveoutUtilityChoice } from "./moveout";
 import type { Method, Utility } from "./split";
 
 export type Consent = "granted" | "denied";
@@ -10,13 +11,41 @@ export type AnalyticsEvent =
       params: { format: "sms" | "pdf"; units: number };
     }
   | { name: "unit_limit_hit"; params: Record<string, never> }
-  | { name: "pricing_view"; params: { source: "dialog" | "page" } }
+  | { name: "pricing_view"; params: { source: "dialog" | "page" | "moveout" } }
   | { name: "subscribe_intent_click"; params: { plan: "monthly" | "yearly" } }
   | {
       name: "preregister_submit";
       params: { plan: "monthly" | "yearly" | "none" };
     }
-  | { name: "cycle_return"; params: { days_since_first_notice: number } };
+  | { name: "cycle_return"; params: { days_since_first_notice: number } }
+  | { name: "moveout_view"; params: Record<string, never> }
+  | { name: "moveout_organic_view"; params: Record<string, never> }
+  | {
+      name: "moveout_calc_complete";
+      params: {
+        basis: MoveoutBasis;
+        utility: MoveoutUtilityChoice;
+        day_rule?: DayRule;
+      };
+    }
+  | {
+      name: "moveout_notice_copy";
+      params: {
+        basis: MoveoutBasis;
+        utility: MoveoutUtilityChoice;
+        day_rule?: DayRule;
+      };
+    }
+  | { name: "moveout_to_main_click"; params: Record<string, never> }
+  | {
+      name: "moveout_main_calc_start";
+      params: { utility: Utility; method: Method };
+    } // calc_start 와 같은 값
+  | { name: "moveout_pricing_view"; params: Record<string, never> }
+  | {
+      name: "moveout_preregister_submit";
+      params: { plan: "monthly" | "yearly" | "none" };
+    };
 
 export const FIRST_NOTICE_STORAGE_KEY = "muus.first_notice_at.v1"; // cycle_return 판단용 첫 안내문 시각(ISO)
 export const CYCLE_RETURN_SENT_STORAGE_KEY = "muus.cycle_return_sent.v1"; // cycle_return 을 이미 보냈다는 표지
@@ -67,6 +96,16 @@ export function subscribeConsent(onChange: () => void): () => void {
   return () => {
     consentListeners.delete(onChange);
     window.removeEventListener("storage", onStorage);
+  };
+}
+
+// setConsent 가 부를 때마다 listener 를 부른다. 돌려준 함수로 해제한다
+// 스텁: 이벤트 구현 task 가 채운다
+export function onConsentChange(
+  _listener: (consent: Consent) => void,
+): () => void {
+  return () => {
+    // 스텁: 해제할 구독이 아직 없다
   };
 }
 
