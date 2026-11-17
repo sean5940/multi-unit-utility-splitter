@@ -1,3 +1,7 @@
+import type { Plan } from "./plan";
+
+export const PREREGISTER_TIMEOUT_MS = 10_000;
+
 export type PreregisterResult =
   { ok: true } | { ok: false; reason: "invalid_email" | "offline" | "server" };
 
@@ -8,7 +12,7 @@ export function isValidEmail(_email: string): boolean {
 
 export function submitPreregistration(
   _email: string,
-  _plan: "monthly" | "yearly" | null,
+  _plan: Plan | null,
 ): Promise<PreregisterResult> {
   return Promise.resolve({ ok: false, reason: "server" });
 }
