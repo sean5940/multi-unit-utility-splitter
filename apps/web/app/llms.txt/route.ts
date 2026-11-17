@@ -18,6 +18,10 @@ export function GET(): Response {
 
 나누고 남는 원 단위는 사용량이 가장 큰 호실이 받아서 호실 금액의 합이 고지서 총액과 같습니다.
 
+## 퇴실 공과금 일할 계산
+
+- 달 중간에 나가는 호실 하나의 전기·수도 몫을 사설 계량기 눈금이나 거주 일수로 나눕니다. 입력한 값은 저장하지 않습니다.
+
 ## 쓰는 법
 
 - 호실은 무료로 4호실까지 쓸 수 있습니다.
@@ -27,6 +31,7 @@ export function GET(): Response {
 
 - 계산 화면: ${siteUrl()}/
 - 구독 안내: ${siteUrl()}/pricing
+- 퇴실 공과금 일할 계산기: ${siteUrl()}/moveout
 `;
   return new Response(body, {
     headers: { "Content-Type": "text/plain; charset=utf-8" },

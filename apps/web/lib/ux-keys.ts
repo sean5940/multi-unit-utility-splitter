@@ -1,4 +1,4 @@
-// 화면 요소를 가리키는 UX Key. 이번 에픽 53개를 둔다.
+// 화면 요소를 가리키는 UX Key. 2차 에픽 53개와 이번 에픽 38개를 둔다.
 // 값은 brief 의 UXKEY 표에서 `uxkey:` 를 뗀 문자열이다.
 // 이름은 값에서 `ux.` 를 떼고 `.`·`_` 로 나눠 camelCase 로 잇는다.
 export const uxKeys = {
@@ -113,4 +113,84 @@ export const uxKeys = {
     "ux.multi_unit_utility_splitter_i2.03.prereg_save_error",
   multiUnitUtilitySplitterI203PreregDone:
     "ux.multi_unit_utility_splitter_i2.03.prereg_done",
+
+  // UX-i3-01 퇴실 일할 계산 (37)
+  multiUnitUtilitySplitterI301MainLink:
+    "ux.multi_unit_utility_splitter_i3.01.main_link",
+  multiUnitUtilitySplitterI301UnitName:
+    "ux.multi_unit_utility_splitter_i3.01.unit_name",
+  multiUnitUtilitySplitterI301MoveoutDate:
+    "ux.multi_unit_utility_splitter_i3.01.moveout_date",
+  multiUnitUtilitySplitterI301UtilityElectric:
+    "ux.multi_unit_utility_splitter_i3.01.utility_electric",
+  multiUnitUtilitySplitterI301UtilityWater:
+    "ux.multi_unit_utility_splitter_i3.01.utility_water",
+  multiUnitUtilitySplitterI301UtilityBoth:
+    "ux.multi_unit_utility_splitter_i3.01.utility_both",
+  multiUnitUtilitySplitterI301BasisMeter:
+    "ux.multi_unit_utility_splitter_i3.01.basis_meter",
+  multiUnitUtilitySplitterI301BasisDays:
+    "ux.multi_unit_utility_splitter_i3.01.basis_days",
+  multiUnitUtilitySplitterI301StartDate:
+    "ux.multi_unit_utility_splitter_i3.01.start_date",
+  multiUnitUtilitySplitterI301DayruleActual:
+    "ux.multi_unit_utility_splitter_i3.01.dayrule_actual",
+  multiUnitUtilitySplitterI301DayruleFixed30:
+    "ux.multi_unit_utility_splitter_i3.01.dayrule_fixed30",
+  multiUnitUtilitySplitterI301DateError:
+    "ux.multi_unit_utility_splitter_i3.01.date_error",
+  multiUnitUtilitySplitterI301UtilityGroup:
+    "ux.multi_unit_utility_splitter_i3.01.utility_group",
+  multiUnitUtilitySplitterI301BillTotal:
+    "ux.multi_unit_utility_splitter_i3.01.bill_total",
+  multiUnitUtilitySplitterI301BillUsage:
+    "ux.multi_unit_utility_splitter_i3.01.bill_usage",
+  multiUnitUtilitySplitterI301MeterPrev:
+    "ux.multi_unit_utility_splitter_i3.01.meter_prev",
+  multiUnitUtilitySplitterI301MeterMoveout:
+    "ux.multi_unit_utility_splitter_i3.01.meter_moveout",
+  multiUnitUtilitySplitterI301MeterError:
+    "ux.multi_unit_utility_splitter_i3.01.meter_error",
+  multiUnitUtilitySplitterI301MonthShare:
+    "ux.multi_unit_utility_splitter_i3.01.month_share",
+  multiUnitUtilitySplitterI301Result:
+    "ux.multi_unit_utility_splitter_i3.01.result",
+  multiUnitUtilitySplitterI301ResultEmpty:
+    "ux.multi_unit_utility_splitter_i3.01.result_empty",
+  multiUnitUtilitySplitterI301ResultBlocked:
+    "ux.multi_unit_utility_splitter_i3.01.result_blocked",
+  multiUnitUtilitySplitterI301ResultUnitPrice:
+    "ux.multi_unit_utility_splitter_i3.01.result_unit_price",
+  multiUnitUtilitySplitterI301ResultUsage:
+    "ux.multi_unit_utility_splitter_i3.01.result_usage",
+  multiUnitUtilitySplitterI301ResultDays:
+    "ux.multi_unit_utility_splitter_i3.01.result_days",
+  multiUnitUtilitySplitterI301ResultBasisDays:
+    "ux.multi_unit_utility_splitter_i3.01.result_basis_days",
+  multiUnitUtilitySplitterI301ResultShare:
+    "ux.multi_unit_utility_splitter_i3.01.result_share",
+  multiUnitUtilitySplitterI301ResultTotal:
+    "ux.multi_unit_utility_splitter_i3.01.result_total",
+  multiUnitUtilitySplitterI301ReferenceNote:
+    "ux.multi_unit_utility_splitter_i3.01.reference_note",
+  multiUnitUtilitySplitterI301NoticePreview:
+    "ux.multi_unit_utility_splitter_i3.01.notice_preview",
+  multiUnitUtilitySplitterI301NoticeEmpty:
+    "ux.multi_unit_utility_splitter_i3.01.notice_empty",
+  multiUnitUtilitySplitterI301NoticeCopy:
+    "ux.multi_unit_utility_splitter_i3.01.notice_copy",
+  multiUnitUtilitySplitterI301NoticeCopied:
+    "ux.multi_unit_utility_splitter_i3.01.notice_copied",
+  multiUnitUtilitySplitterI301NoticeCopyError:
+    "ux.multi_unit_utility_splitter_i3.01.notice_copy_error",
+  multiUnitUtilitySplitterI301CopyFallback:
+    "ux.multi_unit_utility_splitter_i3.01.copy_fallback",
+  multiUnitUtilitySplitterI301SubNotice:
+    "ux.multi_unit_utility_splitter_i3.01.sub_notice",
+  multiUnitUtilitySplitterI301PricingLink:
+    "ux.multi_unit_utility_splitter_i3.01.pricing_link",
+
+  // UX-i3-02 정산 입력 퇴실 링크 (1)
+  multiUnitUtilitySplitterI302MoveoutLink:
+    "ux.multi_unit_utility_splitter_i3.02.moveout_link",
 } as const satisfies { readonly [id: string]: string };

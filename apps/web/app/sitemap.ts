@@ -5,5 +5,9 @@ export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteUrl();
-  return [{ url: `${base}/` }, { url: `${base}/pricing` }];
+  return [
+    { url: `${base}/` },
+    { url: `${base}/pricing` },
+    { url: `${base}/moveout` },
+  ];
 }
