@@ -19,12 +19,107 @@ export type AnalyticsEvent =
   | { name: "cycle_return"; params: { days_since_first_notice: number } };
 
 export const FIRST_NOTICE_STORAGE_KEY = "muus.first_notice_at.v1"; // cycle_return 판단용 첫 안내문 시각(ISO)
+export const CYCLE_RETURN_SENT_STORAGE_KEY = "muus.cycle_return_sent.v1"; // cycle_return 을 이미 보냈다는 표지
 
-// 스텁: 동의 저장과 gtag 전송은 TASK-2 가 채운다
-export function getConsent(): Consent | null {
-  return null;
+const DAY_MS = 86_400_000;
+const CYCLE_RETURN_MIN_DAYS = 20;
+const CYCLE_RETURN_MAX_DAYS = 40;
+
+declare global {
+  interface Window {
+    dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
+  }
 }
 
-export function setConsent(_consent: Consent): void {}
+const consentListeners = new Set<() => void>();
 
-export function track(_event: AnalyticsEvent): void {}
+// 저장소에 쓰지 못한 방문에서 고른 값이다. 이 값이 없으면 동의 띠가 닫히지 않는다
+let unsavedConsent: Consent | null = null;
+
+export function getConsent(): Consent | null {
+  try {
+    const value = localStorage.getItem(CONSENT_STORAGE_KEY);
+    return value === "granted" || value === "denied" ? value : unsavedConsent;
+  } catch {
+    return unsavedConsent;
+  }
+}
+
+export function setConsent(consent: Consent): void {
+  try {
+    localStorage.setItem(CONSENT_STORAGE_KEY, consent);
+    unsavedConsent = null;
+  } catch {
+    unsavedConsent = consent;
+  }
+  loadGtag();
+  consentListeners.forEach((listener) => listener());
+}
+
+// useSyncExternalStore 용. 같은 탭의 setConsent 와 다른 탭의 storage 이벤트를 모두 알린다
+export function subscribeConsent(onChange: () => void): () => void {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === CONSENT_STORAGE_KEY) onChange();
+  };
+  consentListeners.add(onChange);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    consentListeners.delete(onChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function measurementId(): string | undefined {
+  return process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID || undefined;
+}
+
+// 동의했고 측정 ID 가 있을 때만 gtag 를 싣는다. 그 전에는 window.dataLayer 를 만지지 않는다
+export function loadGtag(): void {
+  const id = measurementId();
+  if (!id || getConsent() !== "granted") return;
+  if (typeof window.gtag === "function") return;
+
+  const layer = window.dataLayer ?? [];
+  window.dataLayer = layer;
+  window.gtag = function () {
+    // gtag.js 는 rest 배열이 아니라 arguments 객체를 읽는다
+    // eslint-disable-next-line prefer-rest-params
+    layer.push(arguments);
+  };
+  window.gtag("js", new Date());
+  window.gtag("config", id);
+
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
+  document.head.appendChild(script);
+}
+
+function canTrack(): boolean {
+  return Boolean(measurementId()) && getConsent() === "granted";
+}
+
+export function track(event: AnalyticsEvent): void {
+  if (!canTrack()) return;
+  loadGtag();
+  window.gtag?.("event", event.name, event.params);
+}
+
+// 첫 안내문 뒤 20~40일 사이 첫 계산이면 cycle_return 을 한 번만 보낸다
+export function maybeTrackCycleReturn(now: Date = new Date()): void {
+  if (!canTrack()) return;
+  try {
+    if (localStorage.getItem(CYCLE_RETURN_SENT_STORAGE_KEY) !== null) return;
+    const firstNoticeAt = localStorage.getItem(FIRST_NOTICE_STORAGE_KEY);
+    if (firstNoticeAt === null) return;
+    const first = Date.parse(firstNoticeAt);
+    if (Number.isNaN(first)) return;
+    const days = Math.floor((now.getTime() - first) / DAY_MS);
+    if (days < CYCLE_RETURN_MIN_DAYS || days > CYCLE_RETURN_MAX_DAYS) return;
+    track({ name: "cycle_return", params: { days_since_first_notice: days } });
+    localStorage.setItem(CYCLE_RETURN_SENT_STORAGE_KEY, now.toISOString());
+  } catch {
+    // 저장소를 못 읽으면 보내지 않는다
+  }
+}
