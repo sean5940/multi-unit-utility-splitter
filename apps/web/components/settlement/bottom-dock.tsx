@@ -24,7 +24,7 @@ export function BottomDock({ children }: { children: ReactNode }) {
   return (
     <div
       ref={ref}
-      className="fixed inset-x-0 bottom-0 mx-auto w-full max-w-content bg-raised shadow-overlay empty:hidden"
+      className="fixed inset-x-0 bottom-0 mx-auto w-full max-w-content bg-raised shadow-overlay empty:hidden print:hidden"
     >
       {children}
     </div>

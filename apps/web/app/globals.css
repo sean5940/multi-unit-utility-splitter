@@ -18,7 +18,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --canvas: #101614;
+    --canvas: #0f1a16;
     --raised: #1a2320;
     --ink: #e6eeea;
     --ink-muted: #a3b3ac;
@@ -27,6 +27,21 @@
     --hairline: #5e6e68;
     --error: #ff8a7a;
     --divider: #2a3532;
+  }
+}
+
+/* 흰 종이에 찍으므로 OS 가 다크여도 인쇄는 라이트 값으로 둔다 */
+@media print {
+  :root {
+    --canvas: #f5f7f6;
+    --raised: #ffffff;
+    --ink: #16201c;
+    --ink-muted: #4a5a53;
+    --action: #0f6b57;
+    --on-action: #ffffff;
+    --hairline: #7a8a83;
+    --error: #b42318;
+    --divider: #d5ddd9;
   }
 }
 
@@ -82,4 +97,12 @@ body {
   color: var(--ink);
   font-family: var(--font-body);
   padding-bottom: var(--dock-h, 0px);
+}
+
+/* 인쇄에서는 하단 고정 영역을 숨기므로 그 여백도 비워 마지막 장 뒤에 빈 쪽이 생기지 않게 한다 */
+@media print {
+  body {
+    padding-bottom: 0;
+    background: none;
+  }
 }
