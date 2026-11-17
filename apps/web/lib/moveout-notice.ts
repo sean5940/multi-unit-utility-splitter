@@ -1,20 +1,70 @@
-import type { MoveoutResult } from "./moveout";
+import { formatWon } from "./format";
+import {
+  utilityUnit,
+  type DayRule,
+  type MoveoutResult,
+  type UtilityShare,
+} from "./moveout";
 
 export const MOVEOUT_REFERENCE_NOTE =
   "사설 계량기 눈금이나 거주 일수로 나눈 참고 금액입니다.";
 export const MOVEOUT_PATH = "/moveout";
 
-// 퇴실 정산 안내 문자. 줄은 '\n' 으로 잇고 끝 두 줄은 MOVEOUT_REFERENCE_NOTE 와 '계산한 곳 <pageUrl>' 이다
-// 스텁: 안내 문자 구현 task 가 채운다
-export function buildMoveoutNotice(
-  _result: MoveoutResult,
-  _pageUrl: string,
-): string {
-  return "";
+const UTILITY_LABEL = { electric: "전기", water: "수도" } as const;
+
+function shareLines(share: UtilityShare, dayRule: DayRule | null): string[] {
+  const label = UTILITY_LABEL[share.utility];
+  if (share.kind === "meter") {
+    const unit = utilityUnit(share.utility);
+    return [
+      `${label} 눈금 기준`,
+      `지난 고지서 ${formatWon(share.billTotal)}·${share.billUsage}${unit}, 단가 ${formatWon(share.unitPriceWon)}/${unit}`,
+      `눈금 ${share.prev}→${share.moveout}, 사용량 ${share.usage}${unit}`,
+    ];
+  }
+  const rule = dayRule === "fixed30" ? "30일 고정" : "당월 일수";
+  return [
+    `${label} 거주 일수 기준(${rule})`,
+    `한 달 몫 ${formatWon(share.monthShare)}, 거주 ${share.occupiedDays}일(${share.startDate}~${share.moveoutDate}), 기준 ${share.basisDays}일`,
+  ];
 }
 
-// siteUrl 이 있으면 new URL(MOVEOUT_PATH, siteUrl).toString(), 없으면 null
-// 스텁: 안내 문자 구현 task 가 채운다
-export function moveoutPageUrl(_siteUrl: string | undefined): string | null {
-  return null;
+// 퇴실 정산 안내 문자. 줄은 '\n' 으로 잇고 끝 두 줄은 MOVEOUT_REFERENCE_NOTE 와 '계산한 곳 <pageUrl>' 이다
+export function buildMoveoutNotice(
+  result: MoveoutResult,
+  pageUrl: string,
+): string {
+  const namePrefix = result.unitName === "" ? "" : `${result.unitName} `;
+  const hasBoth = result.shares.length > 1;
+
+  const lines = [
+    `${namePrefix}퇴실 공과금 정산 안내`,
+    `퇴실일 ${result.moveoutDate}`,
+  ];
+  for (const share of result.shares) {
+    lines.push(...shareLines(share, result.dayRule));
+    if (hasBoth) {
+      lines.push(
+        `${UTILITY_LABEL[share.utility]} 몫 ${formatWon(share.amount)}`,
+      );
+    }
+  }
+  lines.push(
+    hasBoth
+      ? `퇴실 몫 합계 ${formatWon(result.total)}`
+      : `퇴실 몫 ${formatWon(result.total)}`,
+    MOVEOUT_REFERENCE_NOTE,
+    `계산한 곳 ${pageUrl}`,
+  );
+  return lines.join("\n");
+}
+
+// siteUrl 이 있으면 new URL(MOVEOUT_PATH, siteUrl).toString(). 없거나 주소가 아니면 null
+export function moveoutPageUrl(siteUrl: string | undefined): string | null {
+  if (!siteUrl) return null;
+  try {
+    return new URL(MOVEOUT_PATH, siteUrl).toString();
+  } catch {
+    return null;
+  }
 }
