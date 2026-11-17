@@ -15,17 +15,19 @@ import {
   type AnalyticsTracker,
 } from "../support/app";
 
-// 이름이 moveout_ 로 시작하는 이벤트 항목. 동의 전에 하나도 없는지 볼 때 쓴다
-function moveoutEvents(tracker: AnalyticsTracker): unknown[] {
+// 이름과 상관없는 모든 이벤트 항목. 동의 전·거절 뒤에 하나도 없는지 볼 때 쓴다
+function allEvents(tracker: AnalyticsTracker): unknown[][] {
   return tracker.entries
     .map(({ entry }) => entry)
     .filter((entry): entry is unknown[] => Array.isArray(entry))
-    .filter(
-      ([kind, name]) =>
-        kind === "event" &&
-        typeof name === "string" &&
-        name.startsWith("moveout_"),
-    );
+    .filter(([kind]) => kind === "event");
+}
+
+// 이름이 moveout_ 로 시작하는 이벤트 항목
+function moveoutEvents(tracker: AnalyticsTracker): unknown[][] {
+  return allEvents(tracker).filter(
+    ([, name]) => typeof name === "string" && name.startsWith("moveout_"),
+  );
 }
 
 // params 가 없는 이벤트와 빈 객체를 같은 것으로 본다
@@ -57,6 +59,8 @@ test("TC-multi-unit-utility-splitter-i3-011 퇴실 페이지 노출에 moveout_v
           .length,
     )
     .toBe(1);
+  // 같은 이벤트가 조금 늦게 한 번 더 나가는 중복을 잡으려고 기다린 뒤 다시 본다
+  await organicPage.waitForTimeout(EVENT_SETTLE_MS);
   expect(
     eventParams(consented.tracker, "moveout_view", organicPage).map(normalize),
   ).toEqual([{}]);
@@ -103,7 +107,9 @@ test("TC-multi-unit-utility-splitter-i3-011 퇴실 페이지 노출에 moveout_v
   await expect(
     before.page.locator('[data-sdlc-consent="accept"]'),
   ).toBeVisible();
-  expect(moveoutEvents(before.tracker)).toEqual([]);
+  // 늦게 나가는 이벤트·측정 요청까지 잡으려고 기다린 뒤 본다
+  await before.page.waitForTimeout(EVENT_SETTLE_MS);
+  expect(allEvents(before.tracker)).toEqual([]);
   expect(before.tracker.blockedRequests).toEqual([]);
   await acceptConsent(before.page);
   await expect
@@ -112,6 +118,9 @@ test("TC-multi-unit-utility-splitter-i3-011 퇴실 페이지 노출에 moveout_v
   await expect
     .poll(() => eventParams(before.tracker, "moveout_organic_view").length)
     .toBe(1);
+  await before.page.waitForTimeout(EVENT_SETTLE_MS);
+  expect(eventParams(before.tracker, "moveout_view")).toHaveLength(1);
+  expect(eventParams(before.tracker, "moveout_organic_view")).toHaveLength(1);
   await before.context.close();
 
   // 거절하면 끝까지 이벤트가 없다
@@ -121,7 +130,7 @@ test("TC-multi-unit-utility-splitter-i3-011 퇴실 페이지 노출에 moveout_v
   });
   await clickVisible(byKey(rejected.page, K.consentReject));
   await rejected.page.waitForTimeout(EVENT_SETTLE_MS);
-  expect(moveoutEvents(rejected.tracker)).toEqual([]);
+  expect(allEvents(rejected.tracker)).toEqual([]);
   await rejected.context.close();
 });
 

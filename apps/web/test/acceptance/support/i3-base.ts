@@ -68,7 +68,7 @@ export function meterNoticeLines(pageUrl: string): string[] {
   ];
 }
 
-// 일수 기준 안내 문자가 가져야 할 여덟 줄(순서 그대로)
+// 일수 기준 안내 문자가 가져야 할 일곱 줄(순서 그대로)
 export function daysNoticeLines(
   pageUrl: string,
   dayRule: "actual" | "fixed30",

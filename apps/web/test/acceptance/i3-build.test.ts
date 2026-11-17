@@ -31,7 +31,12 @@ test("TC-multi-unit-utility-splitter-i3-010 정적 빌드의 퇴실 페이지 �
   expect(noindexTags).toHaveLength(0);
 
   expect(doc.querySelector("h1")?.textContent).toBe("퇴실 공과금 일할 계산기");
-  expect(doc.body.textContent ?? "").toContain("계산 방법");
+  // 인라인 script(RSC payload) 글자로 통과하지 않게 script·template 을 뺀 본문만 본다
+  const body = doc.body.cloneNode(true) as HTMLElement;
+  body
+    .querySelectorAll("script, template")
+    .forEach((element) => element.remove());
+  expect(body.textContent ?? "").toContain("계산 방법");
 
   expect(existsSync(SITEMAP_XML)).toBe(true);
   const locs = [

@@ -115,7 +115,7 @@ test("TC-multi-unit-utility-splitter-i3-004 눈금이 줄거나 퇴실일이 범
   const meterMoveout = byKey(page, K3.meterMoveout).first();
   await expect(meterMoveout).toHaveAttribute("aria-invalid", "true");
   const meterErrorId = await meterError.getAttribute("id");
-  expect(meterErrorId).not.toBeNull();
+  expect(meterErrorId).toBeTruthy();
   expect(await describedByIds(meterMoveout)).toContain(meterErrorId);
   await expectBlockedResult(page);
 
@@ -174,7 +174,7 @@ test("TC-multi-unit-utility-splitter-i3-007 클립보드 쓰기가 거절되면 
   );
   await expect(copyError).toHaveAttribute("role", "alert");
   const copyErrorId = await copyError.getAttribute("id");
-  expect(copyErrorId).not.toBeNull();
+  expect(copyErrorId).toBeTruthy();
   expect(await describedByIds(noticeCopy)).toContain(copyErrorId);
 
   const fallback = byKey(page, K3.copyFallback);
