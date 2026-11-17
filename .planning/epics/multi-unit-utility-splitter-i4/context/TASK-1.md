@@ -4,7 +4,7 @@
 
 ## 1. 이 task 가 green 으로 만드는 TC
 
-- TC 원문은 `./TASK-0d.md` 2·3절 사본이다(원본 Product `epics/multi-unit-utility-splitter-i4/test-plan.md`, git_blob `fd71b0efcf41bc0b1df61ba3d5315b4a49f09fb4`). 테스트 계획 1절 기준 입력과 4·5절 실행 환경·회귀 보존은 같은 파일 1·4절이다.
+- TC 원문은 `./TASK-0d.md` 2·3절 사본이다(원본 Product `epics/multi-unit-utility-splitter-i4/test-plan.md`, git_blob `9dd08a9071950427e1e9114f73f6e59b70173c66`). 테스트 계획 1절 기준 입력과 4·5절 실행 환경·회귀 보존은 같은 파일 1·4절이다.
 - 이 task 의 TC: TC-i4-001·002·003·004·005·006·007·008(화면·계산·안내 문자), TC-i4-011·012·013·014(이벤트).
 - 시험 파일(TASK-0d 가 쓴다): `apps/web/test/acceptance/i4-moveout.test.ts`(TC-002·003·007), `apps/web/e2e/acceptance/i4-moveout.spec.ts`(TC-001·004·005·006·008), `apps/web/e2e/acceptance/i4-moveout-events.spec.ts`(TC-011·012·013·014).
 - 3차 시험 가운데 TASK-0d 가 고친 TC-i3-002(vitest)는 이 task 가 계산을 바꾸면 green 이 된다(V6).

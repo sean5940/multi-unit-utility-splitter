@@ -4,7 +4,7 @@
 
 ## 1. 이 task 가 green 으로 만드는 TC
 
-- 원본: Product `epics/multi-unit-utility-splitter-i4/test-plan.md` (git_blob `fd71b0efcf41bc0b1df61ba3d5315b4a49f09fb4`). 1절 기준 입력(정산 기준 입력)과 4·5절 실행 환경·회귀 보존은 `./TASK-0d.md` 1·4절 사본이다.
+- 원본: Product `epics/multi-unit-utility-splitter-i4/test-plan.md` (git_blob `9dd08a9071950427e1e9114f73f6e59b70173c66`). 1절 기준 입력(정산 기준 입력)과 4·5절 실행 환경·회귀 보존은 `./TASK-0d.md` 1·4절 사본이다.
 - 시험 파일(TASK-0d 가 쓴다): `apps/web/e2e/acceptance/i4-settlement-month.spec.ts`(TC-009), `apps/web/test/acceptance/i4-settlement-month.test.ts`(TC-010).
 
 > ### TC-multi-unit-utility-splitter-i4-009 정산 월이 빈 내보내기는 파일 없이 정산 월 칸 아래 문장을 보이고, 정산 월을 넣고 내보낸 파일은 다시 불러와진다
