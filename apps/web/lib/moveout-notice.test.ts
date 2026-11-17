@@ -118,33 +118,17 @@ describe("퇴실 정산 안내 문자", () => {
       "지난 고지서 60,000원·120m³, 단가 500원/m³",
       "눈금 300→306, 사용량 6m³",
       "수도 몫 3,000원",
-      "201호 퇴실 몫 합계 15,000원",
+      "퇴실 몫 합계 15,000원",
       MOVEOUT_REFERENCE_NOTE,
       `계산한 곳 ${PAGE_URL}`,
     ]);
     expect(lines).not.toContain("퇴실 몫 12,000원");
   });
 
-  test("호실 이름이 비어 있으면 첫 줄과 합계 줄이 앞 공백 없이 시작한다", () => {
+  test("호실 이름이 비어 있으면 첫 줄이 앞 공백 없이 시작한다", () => {
     const single = noticeLines(meterInput({ unitName: "" }));
-    const both = noticeLines(
-      meterInput({
-        unitName: "",
-        utility: "both",
-        meter: {
-          electric: {
-            billTotal: 90000,
-            billUsage: 450,
-            prev: 1100,
-            moveout: 1160,
-          },
-          water: { billTotal: 60000, billUsage: 120, prev: 300, moveout: 306 },
-        },
-      }),
-    );
 
     expect(single[0]).toBe("퇴실 공과금 정산 안내");
-    expect(both[both.length - 3]).toBe("퇴실 몫 합계 15,000원");
   });
 
   test("금액은 천 단위 쉼표로 적고 눈금과 고지서 사용량은 쉼표 없이 적는다", () => {

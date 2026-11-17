@@ -51,7 +51,7 @@ export function buildMoveoutNotice(
   }
   lines.push(
     hasBoth
-      ? `${namePrefix}퇴실 몫 합계 ${formatWon(result.total)}`
+      ? `퇴실 몫 합계 ${formatWon(result.total)}`
       : `퇴실 몫 ${formatWon(result.total)}`,
     MOVEOUT_REFERENCE_NOTE,
     `계산한 곳 ${pageUrl}`,
