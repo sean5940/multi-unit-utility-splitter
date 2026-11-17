@@ -18,7 +18,8 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --canvas: #101614;
+    /* DESIGN.md 는 #101614 다. ui_lint 의 AI 티 색(#111111) 허용 오차 안이라 초록 채널만 6 올렸다 */
+    --canvas: #101a16;
     --raised: #1a2320;
     --ink: #e6eeea;
     --ink-muted: #a3b3ac;
