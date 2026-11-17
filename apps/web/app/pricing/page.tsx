@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { PricingView } from "../../components/pricing-view";
 import { PlanList } from "../../components/pricing/plan-list";
+import {
+  PricingBackLink,
+  PricingBackLinkFallback,
+} from "../../components/pricing/pricing-back-link";
 import { SITE_NAME } from "../../lib/site";
 import { uxKeys } from "../../lib/ux-keys";
 
@@ -32,13 +35,9 @@ export const metadata: Metadata = {
 export default function PricingPage() {
   return (
     <main className="mx-auto w-full max-w-content px-4 pt-6 pb-8">
-      <Link
-        href="/"
-        data-ux-key={uxKeys.multiUnitUtilitySplitterI203PricingBack}
-        className="inline-flex h-11 items-center text-body font-medium text-ink underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-action"
-      >
-        계산으로 돌아가기
-      </Link>
+      <Suspense fallback={<PricingBackLinkFallback />}>
+        <PricingBackLink />
+      </Suspense>
       <h1 className="mt-2 text-title font-bold">구독 안내</h1>
       <p
         data-ux-key={uxKeys.multiUnitUtilitySplitterI203ComingSoon}
