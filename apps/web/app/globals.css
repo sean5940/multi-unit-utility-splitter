@@ -31,6 +31,26 @@
   }
 }
 
+/* 다크 OS 에서 인쇄해도 종이에는 라이트 색으로 찍는다.
+   바닥 링크와 하단 바 높이만큼의 여백이 마지막 카드 뒤에 빈 쪽을 만들지 않게 인쇄에서 뺀다 */
+@media print {
+  :root {
+    --canvas: #ffffff;
+    --raised: #ffffff;
+    --ink: #16201c;
+    --ink-muted: #4a5a53;
+    --divider: #d5ddd9;
+  }
+
+  footer {
+    display: none;
+  }
+
+  body {
+    padding-bottom: 0;
+  }
+}
+
 @theme inline {
   --color-canvas: var(--canvas);
   --color-raised: var(--raised);
