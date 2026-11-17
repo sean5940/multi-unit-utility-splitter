@@ -1,51 +1,66 @@
+import { readFile } from "node:fs/promises";
 import {
   expect,
   type Browser,
   type BrowserContext,
   type BrowserContextOptions,
+  type Download,
   type Locator,
   type Page,
 } from "@playwright/test";
 import { SETTLEMENT_STORAGE_KEY } from "../../lib/storage";
 import { uxKeys } from "../../lib/ux-keys";
+import { BASE_INPUT } from "../../test/acceptance/support/i2-base";
 
 // 화면 요소는 data-ux-key 속성(uxKeys 상수 값)으로 찾는다
 export const K = {
-  nextMonth: uxKeys.multiUnitUtilitySplitter01NextMonth,
-  billTotal: uxKeys.multiUnitUtilitySplitter01BillTotal,
-  billUsage: uxKeys.multiUnitUtilitySplitter01BillUsage,
-  methodProportional: uxKeys.multiUnitUtilitySplitter01MethodProportional,
-  methodEqual: uxKeys.multiUnitUtilitySplitter01MethodEqual,
-  methodCommon: uxKeys.multiUnitUtilitySplitter01MethodCommon,
-  unitRow: uxKeys.multiUnitUtilitySplitter01UnitRow,
-  unitPrev: uxKeys.multiUnitUtilitySplitter01UnitPrev,
-  unitCurr: uxKeys.multiUnitUtilitySplitter01UnitCurr,
-  resultRatio: uxKeys.multiUnitUtilitySplitter01ResultRatio,
-  resultAmount: uxKeys.multiUnitUtilitySplitter01ResultAmount,
-  commonShare: uxKeys.multiUnitUtilitySplitter01CommonShare,
-  unitAdd: uxKeys.multiUnitUtilitySplitter01UnitAdd,
-  readingError: uxKeys.multiUnitUtilitySplitter01ReadingError,
-  usageSumError: uxKeys.multiUnitUtilitySplitter01UsageSumError,
-  noticeOpen: uxKeys.multiUnitUtilitySplitter01NoticeOpen,
-  consentReject: uxKeys.multiUnitUtilitySplitter01ConsentReject,
-  limitDialog: uxKeys.multiUnitUtilitySplitter01LimitDialog,
-  limitPriceMonthly: uxKeys.multiUnitUtilitySplitter01LimitPriceMonthly,
-  limitPriceYearly: uxKeys.multiUnitUtilitySplitter01LimitPriceYearly,
-  limitStartMonthly: uxKeys.multiUnitUtilitySplitter01LimitStartMonthly,
-  limitStartYearly: uxKeys.multiUnitUtilitySplitter01LimitStartYearly,
-  limitClose: uxKeys.multiUnitUtilitySplitter01LimitClose,
-  noticeBack: uxKeys.multiUnitUtilitySplitter02NoticeBack,
-  noticeCard: uxKeys.multiUnitUtilitySplitter02NoticeCard,
-  noticeCopy: uxKeys.multiUnitUtilitySplitter02NoticeCopy,
-  noticeCopied: uxKeys.multiUnitUtilitySplitter02NoticeCopied,
-  noticeCopyError: uxKeys.multiUnitUtilitySplitter02NoticeCopyError,
-  noticePrint: uxKeys.multiUnitUtilitySplitter02NoticePrint,
-  comingSoon: uxKeys.multiUnitUtilitySplitter03ComingSoon,
-  preregEmail: uxKeys.multiUnitUtilitySplitter03PreregEmail,
-  preregSubmit: uxKeys.multiUnitUtilitySplitter03PreregSubmit,
-  preregError: uxKeys.multiUnitUtilitySplitter03PreregError,
-  preregOffline: uxKeys.multiUnitUtilitySplitter03PreregOffline,
-  preregDone: uxKeys.multiUnitUtilitySplitter03PreregDone,
+  nextMonth: uxKeys.multiUnitUtilitySplitterI201NextMonth,
+  billTotal: uxKeys.multiUnitUtilitySplitterI201BillTotal,
+  billUsage: uxKeys.multiUnitUtilitySplitterI201BillUsage,
+  methodProportional: uxKeys.multiUnitUtilitySplitterI201MethodProportional,
+  methodEqual: uxKeys.multiUnitUtilitySplitterI201MethodEqual,
+  methodCommon: uxKeys.multiUnitUtilitySplitterI201MethodCommon,
+  unitRow: uxKeys.multiUnitUtilitySplitterI201UnitRow,
+  unitPrev: uxKeys.multiUnitUtilitySplitterI201UnitPrev,
+  unitCurr: uxKeys.multiUnitUtilitySplitterI201UnitCurr,
+  resultRatio: uxKeys.multiUnitUtilitySplitterI201ResultRatio,
+  resultAmount: uxKeys.multiUnitUtilitySplitterI201ResultAmount,
+  commonShare: uxKeys.multiUnitUtilitySplitterI201CommonShare,
+  unitAdd: uxKeys.multiUnitUtilitySplitterI201UnitAdd,
+  readingError: uxKeys.multiUnitUtilitySplitterI201ReadingError,
+  usageSumError: uxKeys.multiUnitUtilitySplitterI201UsageSumError,
+  noticeOpen: uxKeys.multiUnitUtilitySplitterI201NoticeOpen,
+  consentReject: uxKeys.multiUnitUtilitySplitterI201ConsentReject,
+  limitDialog: uxKeys.multiUnitUtilitySplitterI201LimitDialog,
+  limitPriceMonthly: uxKeys.multiUnitUtilitySplitterI201LimitPriceMonthly,
+  limitPriceYearly: uxKeys.multiUnitUtilitySplitterI201LimitPriceYearly,
+  limitStartMonthly: uxKeys.multiUnitUtilitySplitterI201LimitStartMonthly,
+  limitStartYearly: uxKeys.multiUnitUtilitySplitterI201LimitStartYearly,
+  limitClose: uxKeys.multiUnitUtilitySplitterI201LimitClose,
+  fileExport: uxKeys.multiUnitUtilitySplitterI201FileExport,
+  fileImport: uxKeys.multiUnitUtilitySplitterI201FileImport,
+  importDone: uxKeys.multiUnitUtilitySplitterI201ImportDone,
+  importError: uxKeys.multiUnitUtilitySplitterI201ImportError,
+  totalAmount: uxKeys.multiUnitUtilitySplitterI201TotalAmount,
+  billMonth: uxKeys.multiUnitUtilitySplitterI201BillMonth,
+  utilityElectric: uxKeys.multiUnitUtilitySplitterI201UtilityElectric,
+  unitName: uxKeys.multiUnitUtilitySplitterI201UnitName,
+  noticeBack: uxKeys.multiUnitUtilitySplitterI202NoticeBack,
+  noticeCard: uxKeys.multiUnitUtilitySplitterI202NoticeCard,
+  noticeCopy: uxKeys.multiUnitUtilitySplitterI202NoticeCopy,
+  noticeCopied: uxKeys.multiUnitUtilitySplitterI202NoticeCopied,
+  noticeCopyError: uxKeys.multiUnitUtilitySplitterI202NoticeCopyError,
+  noticePrint: uxKeys.multiUnitUtilitySplitterI202NoticePrint,
+  copyFallback: uxKeys.multiUnitUtilitySplitterI202CopyFallback,
+  comingSoon: uxKeys.multiUnitUtilitySplitterI203ComingSoon,
+  preregEmail: uxKeys.multiUnitUtilitySplitterI203PreregEmail,
+  preregSubmit: uxKeys.multiUnitUtilitySplitterI203PreregSubmit,
+  preregError: uxKeys.multiUnitUtilitySplitterI203PreregError,
+  preregSaveError: uxKeys.multiUnitUtilitySplitterI203PreregSaveError,
+  preregDone: uxKeys.multiUnitUtilitySplitterI203PreregDone,
+  planSelected: uxKeys.multiUnitUtilitySplitterI203PlanSelected,
+  planMonthly: uxKeys.multiUnitUtilitySplitterI203PlanMonthly,
+  planYearly: uxKeys.multiUnitUtilitySplitterI203PlanYearly,
 } as const;
 
 export const FIRST_NOTICE_KEY = "muus.first_notice_at.v1";
@@ -250,4 +265,107 @@ export async function denyClipboardWrite(
 
 export function daysAgoIso(days: number): string {
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+}
+
+// 2차 기준 입력(BASE_INPUT)을 화면에 넣는다. 결과는 입력칸에 미리 쓰지 않는다
+export async function enterBaseInput(page: Page): Promise<void> {
+  await ensureUnitRows(page, BASE_INPUT.units.length);
+  await fillVisible(byKey(page, K.billMonth), BASE_INPUT.month);
+  await clickVisible(byKey(page, K.utilityElectric));
+  await fillVisible(byKey(page, K.billTotal), String(BASE_INPUT.billTotal));
+  await clickVisible(byKey(page, K.methodProportional));
+  const rows = byKey(page, K.unitRow);
+  for (const [index, unit] of BASE_INPUT.units.entries()) {
+    await fillVisible(byKey(rows.nth(index), K.unitName), unit.name);
+    await fillVisible(byKey(rows.nth(index), K.unitPrev), String(unit.prev));
+    await fillVisible(byKey(rows.nth(index), K.unitCurr), String(unit.curr));
+  }
+}
+
+// 기준 입력의 결과를 만들고 「안내문 만들기」 로 /notice 에 간다
+export async function openNoticeWithBase(page: Page): Promise<void> {
+  await page.goto("/");
+  await enterBaseInput(page);
+  await expect(byKey(page, K.resultAmount)).toHaveCount(3);
+  await clickVisible(byKey(page, K.noticeOpen));
+  await expect(page).toHaveURL(/\/notice$/);
+}
+
+// 호실 4개에서 「호실 추가」 를 눌러 한도 창을 띄우고 그 창을 돌려준다
+export async function openLimitDialog(page: Page): Promise<Locator> {
+  await ensureUnitRows(page, 4);
+  await clickVisible(byKey(page, K.unitAdd));
+  const dialog = page.getByRole("dialog").and(byKey(page, K.limitDialog));
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+export interface FilePayload {
+  name: string;
+  mimeType: string;
+  buffer: Buffer;
+}
+
+const SETTLEMENT_FILE_FORMAT = "hosil-utility-split/settlement";
+
+function settlementFileOf(settlement: unknown): FilePayload {
+  const content = {
+    format: SETTLEMENT_FILE_FORMAT,
+    version: 1,
+    exportedAt: "2026-11-17T00:00:00.000Z",
+    settlement,
+  };
+  return {
+    name: "공과금정산-2026-11.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(content, null, 2)),
+  };
+}
+
+// 기준 입력을 담은 정산 파일. 구현의 직렬화 함수를 거치지 않고 글자를 그대로 쓴다
+export function baseSettlementFile(): FilePayload {
+  return settlementFileOf(BASE_INPUT);
+}
+
+// 표지와 판은 맞고 settlement 에서 호실 목록만 뺀 파일
+export function fileWithoutUnits(): FilePayload {
+  const { month, utility, billTotal, billUsage, method } = BASE_INPUT;
+  return settlementFileOf({ month, utility, billTotal, billUsage, method });
+}
+
+// 이 정산기가 내보낸 파일이 아닌 메모 파일
+export function memoTextFile(): FilePayload {
+  return {
+    name: "memo.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("101호 1100"),
+  };
+}
+
+// 「정산 파일 불러오기」 를 눌러 파일 선택창에 파일을 넣는다
+export async function importSettlementFile(
+  page: Page,
+  file: FilePayload,
+): Promise<void> {
+  const fileImport = byKey(page, K.fileImport);
+  await expect(fileImport).toBeVisible();
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    fileImport.click(),
+  ]);
+  await chooser.setFiles(file);
+}
+
+export async function readDownloadText(download: Download): Promise<string> {
+  const path = await download.path();
+  if (path === null) throw new Error("내려받은 파일 경로가 없다");
+  return readFile(path, "utf8");
+}
+
+// 고른 요금제 줄: 「고른 요금제」 표시와 그 요금제 가격 문구를 함께 가진 aria-current 줄
+export function selectedPlanRow(page: Page, priceKey: string): Locator {
+  return page
+    .locator('[aria-current="true"]')
+    .filter({ has: byKey(page, K.planSelected) })
+    .filter({ has: byKey(page, priceKey) });
 }
