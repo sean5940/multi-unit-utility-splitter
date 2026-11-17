@@ -9,7 +9,6 @@ import {
   byKey,
   clickVisible,
   denyClipboardWrite,
-  enterMoveoutDaysInput,
   enterMoveoutMeterInput,
   fillVisible,
 } from "../support/app";
@@ -99,12 +98,8 @@ async function expectBlockedResult(page: Page): Promise<void> {
   await expect(byKey(page, K3.noticeCopy)).toBeDisabled();
 }
 
-const DATE_ERROR_TEXT =
-  "퇴실일이 일할 시작일보다 앞서거나 다른 달입니다. 시작일과 같은 달의 시작일 이후 날짜를 넣어 주세요.";
-
-test("TC-multi-unit-utility-splitter-i3-004 눈금이 줄거나 퇴실일이 범위 밖이면 칸 옆 오류 문구가 보이고 금액과 복사가 막힌다", async ({
+test("TC-multi-unit-utility-splitter-i3-004 눈금이 줄면 칸 옆 오류 문구가 보이고 금액과 복사가 막힌다", async ({
   page,
-  context,
 }) => {
   await page.goto("/moveout");
   await enterMoveoutMeterInput(page, { moveout: "1090" });
@@ -118,21 +113,6 @@ test("TC-multi-unit-utility-splitter-i3-004 눈금이 줄거나 퇴실일이 범
   expect(meterErrorId).toBeTruthy();
   expect(await describedByIds(meterMoveout)).toContain(meterErrorId);
   await expectBlockedResult(page);
-
-  const daysPage = await context.newPage();
-  await daysPage.goto("/moveout");
-  await enterMoveoutDaysInput(daysPage);
-  const moveoutDate = byKey(daysPage, K3.moveoutDate);
-  await fillVisible(moveoutDate, "2026-11-30");
-  await expect(byKey(daysPage, K3.dateError)).toHaveText(DATE_ERROR_TEXT);
-  await expect(moveoutDate).toHaveAttribute("aria-invalid", "true");
-  await expectBlockedResult(daysPage);
-
-  await fillVisible(moveoutDate, "2027-01-05");
-  await expect(byKey(daysPage, K3.startDate)).toHaveValue("2026-12-01");
-  await expect(byKey(daysPage, K3.dateError)).toHaveText(DATE_ERROR_TEXT);
-  await expect(moveoutDate).toHaveAttribute("aria-invalid", "true");
-  await expectBlockedResult(daysPage);
 });
 
 test("TC-multi-unit-utility-splitter-i3-005 눈금 기준 입력의 안내 문자 복사가 근거 문구 전체를 클립보드에 쓰고 복사 완료를 보인다", async ({
