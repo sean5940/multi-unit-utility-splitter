@@ -2,9 +2,16 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { downloadSettlement } from "../lib/settlement-file";
 import type { SettlementInput } from "../lib/split";
 import { uxKeys } from "../lib/ux-keys";
 import { SettlementFileBar } from "./settlement-file-bar";
+
+// jsdom 에는 내려받기가 없으니 내려받기 함수만 바꿔 불린 횟수를 센다
+vi.mock("../lib/settlement-file", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/settlement-file")>()),
+  downloadSettlement: vi.fn(),
+}));
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -45,6 +52,7 @@ let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
+  vi.mocked(downloadSettlement).mockClear();
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -101,4 +109,50 @@ test("오류 문구가 보일 때 올바른 정산 파일을 고르면 오류 �
   expect(onImport).toHaveBeenCalledWith(
     expect.objectContaining({ month: "2026-10", utility: "water" }),
   );
+});
+
+function clickExport(): void {
+  const exportButton = byKey(uxKeys.multiUnitUtilitySplitterI201FileExport);
+  if (!(exportButton instanceof HTMLButtonElement)) {
+    throw new Error("내보내기 버튼이 없다");
+  }
+  act(() => exportButton.click());
+}
+
+test("정산 월이 빈 입력에서 내보내기를 누르면 파일을 내려받지 않고 막혔다는 신호를 한 번 보낸다", () => {
+  const onExportBlocked = vi.fn();
+  act(() =>
+    root.render(
+      createElement(SettlementFileBar, {
+        input: { ...SHOWN, month: "" },
+        onImport: vi.fn(),
+        onExportBlocked,
+      }),
+    ),
+  );
+
+  clickExport();
+
+  expect(onExportBlocked).toHaveBeenCalledTimes(1);
+  expect(onExportBlocked).toHaveBeenCalledWith("month_missing");
+  expect(downloadSettlement).not.toHaveBeenCalled();
+});
+
+test("정산 월이 있는 입력에서 내보내기를 누르면 그 입력을 파일로 내려받고 막혔다는 신호는 보내지 않는다", () => {
+  const onExportBlocked = vi.fn();
+  act(() =>
+    root.render(
+      createElement(SettlementFileBar, {
+        input: SHOWN,
+        onImport: vi.fn(),
+        onExportBlocked,
+      }),
+    ),
+  );
+
+  clickExport();
+
+  expect(downloadSettlement).toHaveBeenCalledTimes(1);
+  expect(downloadSettlement).toHaveBeenCalledWith(SHOWN);
+  expect(onExportBlocked).not.toHaveBeenCalled();
 });
