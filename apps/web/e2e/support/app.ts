@@ -868,3 +868,109 @@ export async function surfaceColorOf(
   }, options.outer === true);
   return surfaceFromChain(chain);
 }
+
+// 글자 대비 시험 도우미. 화면에서 값을 재서 돌려줄 뿐 단언하지 않는다
+
+export interface TextSample {
+  // 가장 가까운 data-ux-key(요소 자신이거나 조상). 없으면 빈 글자
+  key: string;
+  tag: string;
+  // 요소가 직접 가진 글자 노드를 이어 공백을 접은 글
+  text: string;
+  color: string;
+  fontSize: string;
+  // 요소에서 html 까지 올라가며 모은 backgroundColor 글자(surfaceFromChain 입력)
+  chain: string[];
+}
+
+// body 안에서 화면에 그려진 글자 요소 전부. 보임은 경계 상자 기준이다(position 이 fixed 인 요소는
+// offsetParent 가 null 이라 그 기준을 쓰면 빠진다). 공백뿐인 글자 노드, script·style·noscript·option,
+// 비활성 컨트롤과 그 자손은 뺀다
+export async function sampleVisibleText(page: Page): Promise<TextSample[]> {
+  return page.evaluate(() => {
+    const skipped = new Set(["script", "style", "noscript", "option"]);
+    const samples: TextSample[] = [];
+    const elements = [
+      document.body,
+      ...Array.from(document.body.querySelectorAll("*")),
+    ];
+    for (const element of elements) {
+      const tag = element.tagName.toLowerCase();
+      if (skipped.has(tag)) continue;
+      const text = Array.from(element.childNodes)
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent ?? "")
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (text === "") continue;
+      if (element.closest(':disabled, [aria-disabled="true"]')) continue;
+      const box = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      if (
+        element.getClientRects().length === 0 ||
+        box.width <= 0 ||
+        box.height <= 0 ||
+        style.visibility === "hidden"
+      ) {
+        continue;
+      }
+      const chain: string[] = [];
+      for (
+        let node: Element | null = element;
+        node;
+        node = node.parentElement
+      ) {
+        chain.push(getComputedStyle(node).backgroundColor);
+      }
+      samples.push({
+        key:
+          element.closest("[data-ux-key]")?.getAttribute("data-ux-key") ?? "",
+        tag,
+        text,
+        color: style.color,
+        fontSize: style.fontSize,
+        chain,
+      });
+    }
+    return samples;
+  });
+}
+
+export interface FocusRing {
+  // outlineStyle·outlineWidth·outlineOffset 계산값 글자. 요소가 없으면 빈 글자
+  style: string;
+  width: string;
+  offset: string;
+  color: string;
+  // 요소에서 html 까지 모은 backgroundColor 글자. chain.slice(1) 이 링의 바깥 면 입력이다
+  chain: string[];
+}
+
+// Tab 을 한 번 눌러 키보드 방식 포커스로 바꾼 뒤 요소에 focus() 하고 링 값을 잰다.
+// 마우스로 누른 뒤의 스크립트 focus() 는 :focus-visible 을 안 켜는 경우가 있어서다.
+// 요소가 없으면 던지지 않고 빈 값을 돌려준다(부르는 시험이 먼저 보임을 단언한다)
+export async function focusRingOf(
+  page: Page,
+  locator: Locator,
+): Promise<FocusRing> {
+  await page.keyboard.press("Tab");
+  const ring = await locator.evaluateAll((elements) => {
+    const element = elements[0];
+    if (!(element instanceof HTMLElement)) return null;
+    element.focus();
+    const style = getComputedStyle(element);
+    const chain: string[] = [];
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      chain.push(getComputedStyle(node).backgroundColor);
+    }
+    return {
+      style: style.outlineStyle,
+      width: style.outlineWidth,
+      offset: style.outlineOffset,
+      color: style.outlineColor,
+      chain,
+    };
+  });
+  return ring ?? { style: "", width: "", offset: "", color: "", chain: [] };
+}
