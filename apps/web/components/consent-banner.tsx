@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useSyncExternalStore, type JSX } from "react";
+import { useEffect, useRef, useSyncExternalStore, type JSX } from "react";
 import {
   getConsent,
   loadGtag,
+  onConsentChange,
   setConsent,
   subscribeConsent,
 } from "../lib/analytics";
@@ -30,10 +31,28 @@ export function ConsentBanner({
     loadGtag();
   }, []);
 
+  // 어느 탭에서 동의를 정하든 띠가 닫힌다. 포커스가 띠 안에 있었으면 페이지 제목으로 옮겨
+  // 포커스를 잃지 않게 한다. 하단 띠에서 누른 사람의 스크롤 위치는 그대로 둔다
+  const bannerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    return onConsentChange(() => {
+      if (!bannerRef.current?.contains(document.activeElement)) return;
+      const heading =
+        document.querySelector<HTMLElement>("main h1") ??
+        document.querySelector<HTMLElement>("h1");
+      if (heading === null) return;
+      if (heading.getAttribute("tabindex") === null) heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    });
+  }, []);
+
   if (consent !== null) return null;
 
   return (
-    <div className="flex flex-col gap-3 border-b border-divider px-4 py-3">
+    <div
+      ref={bannerRef}
+      className="flex flex-col gap-3 border-b border-divider px-4 py-3"
+    >
       <p className="text-label text-ink">
         방문 통계를 보려고 Google 애널리틱스 쿠키를 씁니다. 동의하지 않아도
         계산기는 그대로 쓸 수 있습니다. {dataNote ?? defaultDataNote}

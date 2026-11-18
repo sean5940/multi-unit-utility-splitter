@@ -136,6 +136,76 @@ describe("동의 값과 구독", () => {
   });
 });
 
+// 다른 탭이 저장소 값을 바꿨을 때 브라우저가 이 탭에 보내는 storage 이벤트를 흉내 낸다
+function sendStorage(key: string, newValue: string | null): void {
+  window.dispatchEvent(new StorageEvent("storage", { key, newValue }));
+}
+
+describe("다른 탭 동의 알림", () => {
+  test.each(["granted", "denied"] as const)(
+    "다른 탭이 동의 값 %s 를 저장하면 구독자가 그 값을 다른 탭 출처로 한 번 받는다",
+    (consent) => {
+      const listener = vi.fn();
+      const unsubscribe = onConsentChange(listener);
+
+      try {
+        localStorage.setItem(CONSENT_STORAGE_KEY, consent);
+        sendStorage(CONSENT_STORAGE_KEY, consent);
+
+        expect(listener.mock.calls).toEqual([[consent, "other_tab"]]);
+      } finally {
+        unsubscribe();
+      }
+    },
+  );
+
+  test("다른 탭이 동의를 저장했다는 알림을 받아도 이 탭은 저장소에 다시 쓰지 않는다", () => {
+    const unsubscribe = onConsentChange(() => {});
+    localStorage.setItem(CONSENT_STORAGE_KEY, "granted");
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+
+    try {
+      sendStorage(CONSENT_STORAGE_KEY, "granted");
+
+      expect(setItem).not.toHaveBeenCalled();
+    } finally {
+      setItem.mockRestore();
+      unsubscribe();
+    }
+  });
+
+  test.each([
+    ["동의 값이 지워지면", CONSENT_STORAGE_KEY, null],
+    ["동의 값이 granted·denied 가 아니면", CONSENT_STORAGE_KEY, "maybe"],
+    ["다른 키에 granted 를 쓰면", FIRST_NOTICE_STORAGE_KEY, "granted"],
+  ])(
+    "다른 탭에서 %s 구독자는 아무것도 받지 않는다",
+    (_title, key, newValue) => {
+      const listener = vi.fn();
+      const unsubscribe = onConsentChange(listener);
+
+      try {
+        sendStorage(key, newValue);
+
+        expect(listener).not.toHaveBeenCalled();
+      } finally {
+        unsubscribe();
+      }
+    },
+  );
+
+  test("동의 변경 구독을 끊은 뒤에는 다른 탭이 동의를 저장해도 받지 않는다", () => {
+    const listener = vi.fn();
+    const unsubscribe = onConsentChange(listener);
+
+    unsubscribe();
+    sendStorage(CONSENT_STORAGE_KEY, "granted");
+    sendStorage(CONSENT_STORAGE_KEY, "denied");
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+});
+
 describe("동의 전후 지표 전송", () => {
   test("동의 전에 이벤트를 보내도 dataLayer 를 만지지 않고 gtag 스크립트도 싣지 않는다", () => {
     const touched = watchDataLayer();
