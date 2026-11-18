@@ -406,6 +406,45 @@ export async function readHistoryClickMarker(
   );
 }
 
+// 7차 달 중간 입구·창 머리 문구 요소. 속성 이름은 Key 끝 이름을 camelCase 로 쓴 것이다
+export const K7 = {
+  door: uxKeys.multiUnitUtilitySplitterI701MidmonthDoor,
+  title: uxKeys.multiUnitUtilitySplitterI701MidmonthTitle,
+  desc: uxKeys.multiUnitUtilitySplitterI701MidmonthDesc,
+} as const;
+
+// 달 중간 입구를 누른 시각을 담는 세션 표지(ADR-0007 6절). 구현 상수를 가져오지 않고 원문 글자를 둔다
+export const MIDMONTH_CLICK_SESSION_KEY = "muus.midmonth_door_click.v1";
+
+// 7차 시험의 준비 도우미. 단언하지 않는다. 입구가 있는지(toHaveCount)는 부르는 시험이 먼저 단언한다
+
+// 입구가 보이도록 스크롤한다(이미 보이면 스크롤하지 않는다)
+export async function scrollToMidmonthDoor(page: Page): Promise<void> {
+  await byKey(page, K7.door).scrollIntoViewIfNeeded();
+}
+
+// 세션 표지(달 중간 입구를 누른 시각)를 읽는다
+export async function readMidmonthClickMarker(
+  page: Page,
+): Promise<string | null> {
+  return page.evaluate(
+    (key) => sessionStorage.getItem(key),
+    MIDMONTH_CLICK_SESSION_KEY,
+  );
+}
+
+// 포커스가 그 data-ux-key 요소에 올 때까지 Tab 을 limit 번 안에서 누른다
+export async function tabUntil(
+  page: Page,
+  key: string,
+  limit: number,
+): Promise<void> {
+  for (let i = 0; i < limit; i += 1) {
+    if ((await activeUxKey(page)) === key) return;
+    await page.keyboard.press("Tab");
+  }
+}
+
 // 2차 기준 입력(BASE_INPUT)을 화면에 넣는다. 결과는 입력칸에 미리 쓰지 않는다
 export async function enterBaseInput(page: Page): Promise<void> {
   await ensureUnitRows(page, BASE_INPUT.units.length);
