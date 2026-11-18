@@ -20,7 +20,9 @@ export type AnalyticsEvent =
   | { name: "unit_limit_hit"; params: Record<string, never> }
   | {
       name: "pricing_view";
-      params: { source: "dialog" | "page" | "moveout" | "history" };
+      params: {
+        source: "dialog" | "page" | "moveout" | "history" | "midmonth";
+      };
     }
   | { name: "subscribe_intent_click"; params: { plan: "monthly" | "yearly" } }
   | {
@@ -77,14 +79,22 @@ export type AnalyticsEvent =
     } // notice_generate 와 같은 값
   | {
       name: "next_month_pricing_view";
-      params: { source: "dialog" | "page" | "moveout" | "history" };
+      params: {
+        source: "dialog" | "page" | "moveout" | "history" | "midmonth";
+      };
     } // pricing_view 와 같은 값
   | { name: "history_door_view"; params: { placement: HistoryPlacement } }
   | { name: "history_door_click"; params: { placement: HistoryPlacement } }
   | {
       name: "history_preregister_submit";
       params: { plan: "monthly" | "yearly" | "none" };
-    }; // preregister_submit 과 같은 값
+    } // preregister_submit 과 같은 값
+  | { name: "midmonth_door_view"; params: Record<string, never> }
+  | { name: "midmonth_door_click"; params: Record<string, never> }
+  | {
+      name: "midmonth_preregister_submit";
+      params: { plan: "monthly" | "yearly" | "none" };
+    }; // 같은 순간 preregister_submit 과 같은 값
 
 export const FIRST_NOTICE_STORAGE_KEY = "muus.first_notice_at.v1"; // cycle_return 판단용 첫 안내문 시각(ISO)
 export const CYCLE_RETURN_SENT_STORAGE_KEY = "muus.cycle_return_sent.v1"; // cycle_return 을 이미 보냈다는 표지
@@ -93,6 +103,8 @@ export const NEXT_MONTH_STARTED_KEY = "muus.next_month_started.v1"; // localStor
 export const NEXT_MONTH_SESSION_TTL_MS = 30 * 60 * 1000;
 export const HISTORY_CLICK_SESSION_KEY = "muus.history_door_click.v1"; // sessionStorage, history_door_click 을 보낸 시각(ISO)
 export const HISTORY_CLICK_SESSION_TTL_MS = 30 * 60 * 1000;
+export const MIDMONTH_CLICK_SESSION_KEY = "muus.midmonth_door_click.v1"; // sessionStorage, midmonth_door_click 을 보낸 시각(ISO)
+export const MIDMONTH_CLICK_SESSION_TTL_MS = 30 * 60 * 1000;
 
 const DAY_MS = 86_400_000;
 const CYCLE_RETURN_MIN_DAYS = 20;
@@ -306,6 +318,68 @@ export function hasRecentHistoryDoorClick(now: Date = new Date()): boolean {
     const clickedAt = Date.parse(raw);
     if (Number.isNaN(clickedAt)) return false;
     return now.getTime() - clickedAt <= HISTORY_CLICK_SESSION_TTL_MS;
+  } catch {
+    return false;
+  }
+}
+
+export interface MidmonthViewTracker {
+  markVisible(): void; // 입구가 처음 절반 이상 보였다
+  onConsentGranted(): void; // 같은 탭 동의 순간
+  readonly sent: boolean; // 이 방문에서 보냈는가
+}
+
+// 방문마다 하나 만든다. 입구가 처음 절반 이상 보였고 동의 granted·측정 ID 가 갖춰진 순간 midmonth_door_view 를 한 번만 보낸다.
+// 보임은 동의와 상관없이 기억해 두고, 동의가 나중에 정해지면 onConsentGranted 에서 따라잡는다.
+// sent 는 실제로 보냈을 때만 켠다
+export function createMidmonthViewTracker(): MidmonthViewTracker {
+  let visible = false;
+  let sent = false;
+
+  function trySend() {
+    if (sent || !visible || !canTrack()) return;
+    track({ name: "midmonth_door_view", params: {} });
+    sent = true;
+  }
+
+  return {
+    markVisible() {
+      visible = true;
+      trySend();
+    },
+    onConsentGranted() {
+      trySend();
+    },
+    get sent() {
+      return sent;
+    },
+  };
+}
+
+// 달 중간 입구 클릭. 누를 때마다 클릭·pricing_view{midmonth}(5차 표지가 있으면 next_month_pricing_view 도)를 보내고
+// 실제로 보낸 순간에만 세션 표지를 쓴다. 저장소를 못 쓰면 표지만 건너뛴다
+export function trackMidmonthDoorClick(now: Date = new Date()): void {
+  if (!canTrack()) return;
+  track({ name: "midmonth_door_click", params: {} });
+  track({ name: "pricing_view", params: { source: "midmonth" } });
+  if (hasNextMonthStarted()) {
+    track({ name: "next_month_pricing_view", params: { source: "midmonth" } });
+  }
+  try {
+    sessionStorage.setItem(MIDMONTH_CLICK_SESSION_KEY, now.toISOString());
+  } catch {
+    // 표지를 못 써도 이벤트는 이미 보냈다
+  }
+}
+
+// 세션 표지가 있고 30분(경계 포함) 안이면 true. 지우지 않는다
+export function hasRecentMidmonthDoorClick(now: Date = new Date()): boolean {
+  try {
+    const raw = sessionStorage.getItem(MIDMONTH_CLICK_SESSION_KEY);
+    if (raw === null) return false;
+    const clickedAt = Date.parse(raw);
+    if (Number.isNaN(clickedAt)) return false;
+    return now.getTime() - clickedAt <= MIDMONTH_CLICK_SESSION_TTL_MS;
   } catch {
     return false;
   }

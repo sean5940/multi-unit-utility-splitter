@@ -6,11 +6,17 @@ import { track } from "../lib/analytics";
 import { uxKeys } from "../lib/ux-keys";
 
 export type SubscribeVariant =
-  { kind: "limit" } | { kind: "history"; screen: "01" | "02" };
+  | { kind: "limit" }
+  | { kind: "history"; screen: "01" | "02" }
+  | { kind: "midmonth" };
 
 export const HISTORY_DIALOG_TITLE = "월별 정산 이력은 구독 기능입니다";
 export const HISTORY_DIALOG_DESC =
   "지난 달들의 정산 입력과 호실 금액을 다시 꺼내 볼 수 있습니다. 구독은 출시 예정이고, 지금은 결제하지 않습니다.";
+export const MIDMONTH_DIALOG_TITLE =
+  "달 중간 입주·퇴실 날짜 반영은 구독 기능입니다";
+export const MIDMONTH_DIALOG_DESC =
+  "달 중간에 들어오거나 나간 호실의 몫을 거주 일수로 나눠 이 정산표에 반영합니다. 구독은 출시 예정이고, 지금은 결제하지 않습니다.";
 
 const HISTORY_KEYS = {
   "01": {
@@ -42,7 +48,7 @@ const PLANS = [
   },
 ] as const;
 
-// 무료 한도 창과 이력 안내 창이 함께 쓰는 구독 안내 창이다. 두 변형은 머리 두 줄만 다르다.
+// 무료 한도 창과 이력 안내 창, 달 중간 안내 창이 함께 쓰는 구독 안내 창이다. 세 변형은 머리 두 줄만 다르다.
 // 부모는 열 때만 이 창을 그리고, 그린 직후 네이티브 <dialog> 를 showModal() 로 연다.
 // 닫기 버튼·ESC·바깥 누르기는 모두 close 이벤트로 모이고, 거기서 부모가 창을 지운 뒤 포커스를 돌려준다
 export function SubscribeDialog({
@@ -57,8 +63,22 @@ export function SubscribeDialog({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descId = useId();
-  const history =
-    variant.kind === "history" ? HISTORY_KEYS[variant.screen] : null;
+  // 한도 창은 머리 문구에 Key 와 설명 연결이 없어 null 로 둔다
+  const head =
+    variant.kind === "history"
+      ? {
+          ...HISTORY_KEYS[variant.screen],
+          titleText: HISTORY_DIALOG_TITLE,
+          descText: HISTORY_DIALOG_DESC,
+        }
+      : variant.kind === "midmonth"
+        ? {
+            title: uxKeys.multiUnitUtilitySplitterI701MidmonthTitle,
+            desc: uxKeys.multiUnitUtilitySplitterI701MidmonthDesc,
+            titleText: MIDMONTH_DIALOG_TITLE,
+            descText: MIDMONTH_DIALOG_DESC,
+          }
+        : null;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -96,7 +116,7 @@ export function SubscribeDialog({
       data-ux-key={uxKeys.multiUnitUtilitySplitterI201LimitDialog}
       aria-modal="true"
       aria-labelledby={titleId}
-      aria-describedby={history ? descId : undefined}
+      aria-describedby={head ? descId : undefined}
       onClose={handleClose}
       onClick={(event) => {
         // 안쪽 래퍼가 창 전체를 채우므로 창 자체가 눌렸다면 바깥(가림막)을 누른 것이다
@@ -108,12 +128,10 @@ export function SubscribeDialog({
         <div className="flex items-start justify-between gap-3">
           <h2
             id={titleId}
-            data-ux-key={history?.title}
+            data-ux-key={head?.title}
             className="text-section font-bold"
           >
-            {history
-              ? HISTORY_DIALOG_TITLE
-              : "5번째 호실부터는 구독으로 계산합니다"}
+            {head ? head.titleText : "5번째 호실부터는 구독으로 계산합니다"}
           </h2>
           <button
             type="button"
@@ -124,13 +142,13 @@ export function SubscribeDialog({
             닫기
           </button>
         </div>
-        {history ? (
+        {head ? (
           <p
             id={descId}
-            data-ux-key={history.desc}
+            data-ux-key={head.desc}
             className="text-body text-ink-muted"
           >
-            {HISTORY_DIALOG_DESC}
+            {head.descText}
           </p>
         ) : (
           <p className="text-body text-ink-muted">
