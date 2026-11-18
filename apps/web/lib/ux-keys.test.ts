@@ -9,6 +9,7 @@ const I4_PREFIX = "ux.multi_unit_utility_splitter_i4.";
 const I5_PREFIX = "ux.multi_unit_utility_splitter_i5.";
 const I6_PREFIX = "ux.multi_unit_utility_splitter_i6.";
 const I7_PREFIX = "ux.multi_unit_utility_splitter_i7.";
+const EPIC_20261119_PREFIX = "ux.epic_20261119.";
 
 const i2Entries = entries.filter(([, value]) => value.startsWith(I2_PREFIX));
 const i3Entries = entries.filter(([, value]) => value.startsWith(I3_PREFIX));
@@ -16,6 +17,9 @@ const i4Entries = entries.filter(([, value]) => value.startsWith(I4_PREFIX));
 const i5Entries = entries.filter(([, value]) => value.startsWith(I5_PREFIX));
 const i6Entries = entries.filter(([, value]) => value.startsWith(I6_PREFIX));
 const i7Entries = entries.filter(([, value]) => value.startsWith(I7_PREFIX));
+const epic20261119Entries = entries.filter(([, value]) =>
+  value.startsWith(EPIC_20261119_PREFIX),
+);
 
 // 값에서 `ux.` 를 떼고 `.`·`_` 로 나눠 camelCase 로 잇는다
 function deriveName(value: string): string {
@@ -32,18 +36,19 @@ function countOf(list: [string, string][], screen: string): number {
 }
 
 describe("UX Key 상수 전체", () => {
-  it("Key 는 2차 53개, 3차 38개, 4차 8개, 5차 2개, 6차 6개, 이번 3개를 합쳐 110개다", () => {
-    expect(entries).toHaveLength(110);
+  it("Key 는 2차 53개, 3차 38개, 4차 8개, 5차 2개, 6차 6개, 7차 3개, 이번 13개를 합쳐 123개다", () => {
+    expect(entries).toHaveLength(123);
   });
 
-  it("2차·3차·4차·5차·6차·이번 묶음 어디에도 들지 않는 값이 없다", () => {
+  it("2차·3차·4차·5차·6차·7차·이번 묶음 어디에도 들지 않는 값이 없다", () => {
     expect(
       i2Entries.length +
         i3Entries.length +
         i4Entries.length +
         i5Entries.length +
         i6Entries.length +
-        i7Entries.length,
+        i7Entries.length +
+        epic20261119Entries.length,
     ).toBe(entries.length);
   });
 
@@ -81,6 +86,7 @@ describe("UX Key 상수 전체", () => {
     expect(uxKeys.multiUnitUtilitySplitterI701MidmonthDoor).toBe(
       "ux.multi_unit_utility_splitter_i7.01.midmonth_door",
     );
+    expect(uxKeys.epic2026111901SiteName).toBe("ux.epic_20261119.01.site_name");
   });
 
   it("같은 값을 가진 Key 가 없다", () => {
@@ -290,7 +296,7 @@ describe("6차 에픽 UX Key", () => {
   });
 });
 
-describe("이번 에픽 UX Key", () => {
+describe("7차 에픽 UX Key", () => {
   it("Key 는 3개다", () => {
     expect(i7Entries).toHaveLength(3);
   });
@@ -314,6 +320,50 @@ describe("이번 에픽 UX Key", () => {
       "01.midmonth_door",
       "01.midmonth_title",
       "01.midmonth_desc",
+    ]);
+  });
+});
+
+describe("이번 에픽 UX Key", () => {
+  it("Key 는 13개다", () => {
+    expect(epic20261119Entries).toHaveLength(13);
+  });
+
+  it("화면별 Key 수는 정산 입력 8개, 세입자 안내문 3개, 구독 안내 2개다", () => {
+    expect([
+      countOf(epic20261119Entries, "01"),
+      countOf(epic20261119Entries, "02"),
+      countOf(epic20261119Entries, "03"),
+    ]).toEqual([8, 3, 2]);
+  });
+
+  it("값은 모두 ux.epic_20261119.화면번호.이름 꼴이다", () => {
+    const pattern = /^ux\.epic_20261119\.(01|02|03)\.[a-z][a-z0-9_]*$/;
+
+    expect(
+      epic20261119Entries.filter(([, value]) => !pattern.test(value)),
+    ).toEqual([]);
+  });
+
+  it("값의 화면번호 뒤 이름이 정한 13개 목록과 순서까지 같다", () => {
+    const suffixes = epic20261119Entries.map(([, value]) =>
+      value.slice(EPIC_20261119_PREFIX.length),
+    );
+
+    expect(suffixes).toEqual([
+      "01.site_name",
+      "01.screen_title",
+      "01.content",
+      "01.unit_title",
+      "01.consent_band",
+      "01.consent_text",
+      "01.action_bar",
+      "01.bar_total_label",
+      "02.screen_title",
+      "02.content",
+      "02.action_bar",
+      "03.screen_title",
+      "03.content",
     ]);
   });
 });

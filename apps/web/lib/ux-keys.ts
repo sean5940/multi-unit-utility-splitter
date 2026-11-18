@@ -1,4 +1,4 @@
-// 화면 요소를 가리키는 UX Key. 2차 에픽 53개, 3차 에픽 38개, 4차 에픽 8개, 5차 에픽 2개, 6차 에픽 6개, 이번 에픽 3개를 둔다.
+// 화면 요소를 가리키는 UX Key. 2차 에픽 53개, 3차 에픽 38개, 4차 에픽 8개, 5차 에픽 2개, 6차 에픽 6개, 7차 에픽 3개, 이번 에픽 13개를 둔다.
 // 값은 brief 의 UXKEY 표에서 `uxkey:` 를 뗀 문자열이다.
 // 이름은 값에서 `ux.` 를 떼고 `.`·`_` 로 나눠 camelCase 로 잇는다.
 export const uxKeys = {
@@ -243,4 +243,23 @@ export const uxKeys = {
     "ux.multi_unit_utility_splitter_i7.01.midmonth_title",
   multiUnitUtilitySplitterI701MidmonthDesc:
     "ux.multi_unit_utility_splitter_i7.01.midmonth_desc",
+
+  // UX-epic-20261119-01 정산 입력 다시 디자인 (8)
+  epic2026111901SiteName: "ux.epic_20261119.01.site_name",
+  epic2026111901ScreenTitle: "ux.epic_20261119.01.screen_title",
+  epic2026111901Content: "ux.epic_20261119.01.content",
+  epic2026111901UnitTitle: "ux.epic_20261119.01.unit_title",
+  epic2026111901ConsentBand: "ux.epic_20261119.01.consent_band",
+  epic2026111901ConsentText: "ux.epic_20261119.01.consent_text",
+  epic2026111901ActionBar: "ux.epic_20261119.01.action_bar",
+  epic2026111901BarTotalLabel: "ux.epic_20261119.01.bar_total_label",
+
+  // UX-epic-20261119-02 세입자 안내문 다시 디자인 (3)
+  epic2026111902ScreenTitle: "ux.epic_20261119.02.screen_title",
+  epic2026111902Content: "ux.epic_20261119.02.content",
+  epic2026111902ActionBar: "ux.epic_20261119.02.action_bar",
+
+  // UX-epic-20261119-03 가격·사전 등록 다시 디자인 (2)
+  epic2026111903ScreenTitle: "ux.epic_20261119.03.screen_title",
+  epic2026111903Content: "ux.epic_20261119.03.content",
 } as const satisfies { readonly [id: string]: string };
