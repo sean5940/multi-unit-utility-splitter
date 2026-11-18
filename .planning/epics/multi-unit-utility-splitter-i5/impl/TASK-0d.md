@@ -42,7 +42,7 @@ superseded-by: null
 | `apps/web/test/acceptance/support/i5-base.ts` | 신규 | 정산 기준 입력·대기 입력 `SettlementInput` 픽스처, 문구 상수, 저장소 키 글자 | read |
 | `apps/web/test/acceptance/i5-next-month.test.ts` | 신규 | TC-002·004·007·011(vitest, jsdom) | read |
 | `apps/web/test/acceptance/i5-consent-tab.test.ts` | 신규 | TC-013(vitest, jsdom) | read |
-| `apps/web/e2e/support/app.ts` | 수정(추가만) | `K5`, `startNextMonthFromSaved`, `recordPrint`·`printCalls` | read |
+| `apps/web/e2e/support/app.ts` | 수정(추가만) | `K5`, `saveBaseSettlement`·`openNextMonth`, `recordPrint`·`readPrintRecord` | read |
 | `apps/web/e2e/acceptance/i5-next-month.spec.ts` | 신규 | TC-001·003·005 | read |
 | `apps/web/e2e/acceptance/i5-next-month-events.spec.ts` | 신규 | TC-006·008·009·010 | read |
 | `apps/web/e2e/acceptance/i5-consent-tab.spec.ts` | 신규 | TC-012 | read |
@@ -81,9 +81,13 @@ superseded-by: null
 |---|---|---|---|---|
 | 1 | V1 충족 · static 게이트 래퍼 `GATE_VERIFY_RESULT=green checks=6`(eslint·tsc·단위 vitest·build 둘)<br>V2 충족 · integration vitest 인수 시험 23건 중 5차 5건(002·004·007·011·013) 모두 `AssertionError` 로 red, 1~4차 18건 green, 수집·import 오류 0<br>V3 충족 · integration Playwright 5차 8건 중 7건(001·003·005·006·008·009·012) expect 실패로 red, TC-010 green, 리포트 최상위 `errors: []`, webServer 정상 기동<br>V4 충족 · 두 리포트 앞머리 합집합이 TC-i5-001~013 열셋<br>V5 충족 · `--grep-invert TC-multi-unit-utility-splitter-i5` 1~4차 Playwright 47건 모두 통과<br>V6 충족 · V2·V3 두 번째 실행에서 TC 별 결과와 실패 줄이 첫 실행과 같다. 그 뒤 `git status --short` 에 이 task 파일만 있다(리포트·`firestore-debug.log` 는 무시 목록)<br>V7 충족 · 바뀐 경로가 `apps/web/test/acceptance/`·`apps/web/e2e/` 와 이 구현 문서뿐 | skip(새 시험 파일과 `app.ts` 추가만) | 해당 없음(시험 작성 task. red-first 를 스텁 위 실행으로 확인) | 테스트: `apps/web/test/acceptance/i5-next-month.test.ts`, `apps/web/test/acceptance/i5-consent-tab.test.ts`, `apps/web/e2e/acceptance/i5-next-month.spec.ts`, `apps/web/e2e/acceptance/i5-next-month-events.spec.ts`, `apps/web/e2e/acceptance/i5-consent-tab.spec.ts`<br>테스트 이름: TC-multi-unit-utility-splitter-i5-001~013 긴 꼴 앞머리, TC 하나에 테스트 하나<br>케이스 판단: TC 원문 장면을 모두 옮겼고 스텁 단계의 첫 실패가 각 TC 의 새 동작 단언(참고 문구 개수·대기 문장 개수·이벤트 params·저장소 값·리스너 호출)에서 난다<br>주석 문체: 한국어 평서문 |
 
-실패 위치(두 실행 같음): TC-001 `i5-next-month.spec.ts:81` 참고 문구 개수, TC-003 `:121` 대기 문장 개수, TC-005 `:170` 참고 문구 글자, TC-006 `i5-next-month-events.spec.ts:134` `next_month_start` params, TC-008 `:194` `next_month_notice_generate`(앞의 `notice_generate` 는 통과), TC-009 `:281` `next_month_pricing_view`(앞의 `pricing_view` 는 통과), TC-012 `i5-consent-tab.spec.ts:84` 탭 A `moveout_view` 개수(띠 닫힘 두 단언은 지금 코드에서 이미 통과 — context 사본 6절 예상대로).
+실패 위치(두 실행 같음): TC-001 `i5-next-month.spec.ts:81` 참고 문구 개수, TC-003 `:121` 대기 문장 개수, TC-005 `:172`(리뷰 수정 뒤, 수정 전 `:170`) 참고 문구 글자, TC-006 `i5-next-month-events.spec.ts:134` `next_month_start` params, TC-008 `:194` `next_month_notice_generate`(앞의 `notice_generate` 는 통과), TC-009 `:281` `next_month_pricing_view`(앞의 `pricing_view` 는 통과), TC-012 `i5-consent-tab.spec.ts:84` 탭 A `moveout_view` 개수(띠 닫힘 두 단언은 지금 코드에서 이미 통과 — context 사본 6절 예상대로).
 
 결정 기록: TC-006·008·009 의 「정산 기준 입력을 계산한 뒤 `i2.01.next_month` 를 누른다」 를 처음에 같은 페이지에서 눌렀더니 그 페이지에는 「다음 달 정산 시작」 버튼이 없어 전제 단계에서 졌다. ADR-0005 6절 관측 방법(「정산 기준 입력을 계산한 뒤 새 페이지(같은 context)로 `/` 를 열어 `i2.01.next_month` 를 누른다」)대로 계산 저장을 기다린 뒤 같은 컨텍스트의 새 페이지에서 누르게 고쳤다. TC-009 의 「같은 페이지에서 `/pricing`」 은 그 새 페이지에서 간다.
+
+리뷰 반영: (1) TC-003 마지막 장면(셋째 눈금 1050)은 칸을 떠나야 눈금 오류가 보이므로 1차 TC-006(`settlement.spec.ts`)처럼 `blur()` 뒤에 단언한다. 고치기 전에는 구현이 맞아도 지는 자리였다. (2) TC-005 는 85000 저장을 기다린 뒤 새로 고친다. 수정 뒤 V3 를 다시 돌려 TC 별 결과와 실패 단언이 같음을 확인했다.
+
+검증 제한: 스텁 위 실행은 각 TC 의 첫 실패 단언에서 멈춘다. 그 뒤 장면(TC-001 `aria-describedby` 이후, TC-003 대기 문장 이후, TC-005 월 변경·파일 불러오기, TC-006 거절·동의 전, TC-008 인쇄·표지·복사 거절, TC-009 새 페이지·퇴실 링크·거절, TC-012 포커스·요청 수·탭 C·거절)은 TASK-1·2 구현 위에서 처음 실행된다.
 
 ## N. Notes
 

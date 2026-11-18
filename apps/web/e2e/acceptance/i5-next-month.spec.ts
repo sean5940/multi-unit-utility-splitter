@@ -152,6 +152,8 @@ test("TC-multi-unit-utility-splitter-i5-003 이번 달 눈금만 넣으면 금�
   await saveBaseSettlement(other);
   const decreased = await openNextMonth(other);
   await fillCurrentReadings(decreased, ["1200", "1300", "1050"]);
+  // 눈금 오류는 칸을 떠날 때 보인다(1차 TC-006 과 같은 방식)
+  await byKey(byKey(decreased, K.unitRow).nth(2), K.unitCurr).blur();
   await expect(byKey(decreased, K.readingError).first()).toBeVisible();
   await expect(byKey(decreased, K5.totalWait)).toHaveCount(0);
   await other.close();
@@ -168,9 +170,9 @@ test("TC-multi-unit-utility-splitter-i5-005 지난달 총액 문구는 이번 �
   await fillCurrentReadings(page, NEXT_MONTH_READINGS);
   await fillVisible(byKey(page, K.billTotal), "85000");
   await expect(byKey(page, K5.prevTotalHint)).toHaveText(PREV_TOTAL_HINT_TEXT);
+  await waitForSavedBillTotal(page, 85000);
   await page.reload();
   await expect(byKey(page, K5.prevTotalHint)).toHaveText(PREV_TOTAL_HINT_TEXT);
-  await waitForSavedBillTotal(page, 85000);
   await page.close();
 
   const next = await openNextMonth(context);
