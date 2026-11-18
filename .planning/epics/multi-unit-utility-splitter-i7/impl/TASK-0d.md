@@ -25,7 +25,7 @@ superseded-by: null
   - 위치 비교(TC-001 입구가 `i2.01.unit_add` 아래·마지막 `i2.01.result_amount` 아래): 스크롤이 끝난 뒤 비교할 두 요소의 `boundingBox()` 를 `Promise.all` 로 같은 시점에 읽어 `입구.y > 다른 요소.y + 다른 요소.height` 로 견준다. 두 읽기 사이에 스크롤·클릭·`await` 되는 다른 동작을 두지 않아 뷰포트 기준 좌표가 같은 프레임에서 나온다. 6차처럼 문서 기준 위치로 바꾸지 않는 까닭은 여기서는 한 번에 두 요소의 상대 위치만 보고 요소를 밀어 올리는 동작(복사 버튼 클릭)이 끼지 않기 때문이다.
   - 「새로 고침 뒤 그 페이지의 노출 하나」(TC-003): 같은 `Page` 를 새로 고치면 `eventParams(tracker, name, page)` 에 새로 고치기 전 항목이 섞인다. 새로 고치기 직전의 그 페이지 노출 개수(`viewsBefore`)를 읽어 두고 새로 고친 뒤 입구 스크롤하면 `expect.poll` 로 `eventParams(tracker, name, page).length` 가 `viewsBefore + 1` 이 되는 것으로 본다. TC-003 앞머리의 「동의해 둔 브라우저」 는 첫 페이지에서 동의만 누르고 닫지 않은 채 같은 컨텍스트의 새 `Page`(`page2`)로 `/` 를 여는 것으로 옮긴다. 첫 페이지에서 동의를 누르는 순간 입구가 이미 보이면 따라잡기 노출이 한 번 날 수 있어(TC-004 와 같은 규칙), 그 항목이 「입구가 보이도록 스크롤하면 하나」 단언에 섞이지 않게 TC-003 의 이벤트 개수 단언은 모두 `page2` 인자로 거른다.
   - TC-006 의 31·29분 전 표지: `newTrackedContext` 로 만든 컨텍스트에 `addInitScript` 를 달아 `sessionStorage['muus.midmonth_door_click.v1']` 이 비었을 때만 `new Date(Date.now() - 분 * MINUTE_MS).toISOString()` 을 넣는다. 6차 `preregisterWithMarker` 와 같은 꼴이다. 동의는 `/` 의 띠에서 누르고 같은 탭에서 `page.goto("/pricing")` 으로 간다(context 사본 6절 「쿠키 동의 띠」).
-  - 동의 버튼: 계획의 「`i2.01.consent_accept`」 는 1~6차 도우미 `acceptConsent` 와 같은 요소(`[data-sdlc-consent="accept"]`, DESIGN.md Components)로 찾는다. 공용 `K` 에 `consentAccept` 가 없고 `K` 의 기존 export 를 바꾸지 않기 때문이다. 보임 단언은 같은 선택자로 직접 건다.
+  - 동의 버튼: TC-004 의 「`i2.01.consent_accept` 가 보인다」 는 5·6차 시험(`i5-consent-tab.spec.ts`·`i6-pricing-consent.spec.ts`)처럼 events spec 안에서 `uxKeys.multiUnitUtilitySplitterI201ConsentAccept` 를 가져와 `byKey` 로 찾는다. 공용 `K` 에 `consentAccept` 가 없고 `K` 의 기존 export 를 바꾸지 않기 때문이다. 다른 장면의 동의는 1~6차 도우미 `acceptConsent` 를 그대로 쓴다.
 - 남은 위험: 이 task 는 구현 코드(`lib/**` 본문·`components/**`·`app/**`)를 읽지 않았다(QA 규칙). 단 `apps/web/lib/ux-keys.ts` 에서 상수 이름 존재(`…I701MidmonthDoor`·`…Title`·`…Desc`, `…I201ConsentAccept`)만 Grep 으로 확인했고 본문 로직은 보지 않았다. 계획 TC-002 의 Tab 30번 안 도달은 입구 앞 포커스 요소 수에 달려 있어 구현 뒤 첫 green 실행에서 확인할 곳이다(5절). 하단 동의 띠가 입구를 덮어 동의 전 입구 클릭을 막으면 TC-004 가 action timeout 으로 질 수 있다(5절, 구현 TASK-1 몫).
   - 게이트 배정 스크립트(`verify_gate_mapping.py`)는 `GATE_MAPPING=red` 다. 사유는 배정이 아니라 task 파일의 V 줄 꼴이다. task 의 `V1 (단위 게이트 보존):` 처럼 번호 뒤에 괄호가 오는 줄은 스크립트의 V 항목 정규식(`V숫자` 바로 뒤 `:`·`.`·`)`)에 안 걸려 V7 하나만 읽고, 4절의 V1~V6 행을 「task 에 없는 V 번호」 로 센다. task 파일은 고칠 수 없어(이 세션 권한 밖) 4절 배정은 task V1~V7 일곱을 손으로 대조해 맞췄다(V1 은 한 V 에 게이트가 둘이라 static·unit 두 행). 스크립트가 못 읽는 V 줄 꼴은 오케스트레이터가 확인할 곳이다.
 
@@ -141,6 +141,31 @@ V6 의 `git status --short` 에 추적 안 된 파일이 없으려면 리포트�
   - V3·V5·V6 을 task 에 적힌 `emulators:exec` 명령 그대로 다시 돌리지 못했다. 워커가 명령 끝에 파이프를 붙여 남긴 Firestore 에뮬레이터 프로세스(워커 보고로는 pid 84042)가 포트 8080 을 잡고 있어 `Could not start Firestore Emulator, port taken` 으로 끝난다. 프로세스 조회와 종료는 이 세션 권한 밖이다.
   - V5 는 워커 보고(61 passed)뿐이다. 메인이 `emulators:exec` 없이 돌린 실행은 57 통과, 4 실패였고 네 실패(TC-i2-006·i2-008·i3-014·012)는 모두 기대값 자리에 `에뮬레이터 없음(FIRESTORE_EMULATOR_HOST 가 없다)` 가 온 것이라 회귀 판정에 쓸 수 없다.
 - 다음에 할 일: 포트 8080 의 에뮬레이터 프로세스를 끝낸 뒤 V3·V5 명령과 V6(두 번째 V2·V3)을 그대로 돌린다. 그다음 리뷰와 PR 이다. 이 커밋은 push 하지 않았다.
+
+### 재개 세션 확인 (2026-11-18, 에뮬레이터 포트가 풀린 뒤)
+
+하네스가 포트 8080 을 쥐고 있던 고아 에뮬레이터 프로세스를 끝냈다. 위 「아직 못 봄」 항목을 task 에 적힌 `emulators:exec` 명령 그대로 다시 돌렸다. 아래 값이 위 표와 「메인 세션 재확인」의 미확인 칸을 대신한다.
+
+| V | 결과 | 근거 |
+|---|---|---|
+| V1 | 충족 | 게이트 래퍼 `GATE_VERIFY_RESULT=green checks=6`(리뷰 반영 뒤 다시 돌린 값) |
+| V2 | 충족 | `acceptance-vitest.json` 전체 26, 통과 25, 실패 1, 대기 0, todo 0. 실패는 TC-i7-007 의 `AssertionError`(`i7-midmonth-door.test.ts:65`, `expected [] to deeply equal [['event','midmonth_door_view',{}]]`) 하나 |
+| V3 | 충족 | `acceptance-e2e.json` expected 0, unexpected 6, skipped 0, flaky 0. 6개 모두 입구 `expect(locator).toHaveCount(1)` 기대 실패(받은 값 0). 자리는 `i7-midmonth-door.spec.ts:104`(001)·`155`(002), `i7-midmonth-door-events.spec.ts:88`(`showDoor`, 003~006) |
+| V4 | 충족 | 두 리포트의 테스트 이름 앞머리에 TC-multi-unit-utility-splitter-i7-001~007 이 모두 있다 |
+| V5 | 충족 | 1~6차 Playwright 61 passed, 실패 0 |
+| V6 | 충족 | V2·V3 을 같은 순서로 한 번 더 돌려 TC 별 결과와 첫 실패 자리가 첫 실행과 같다. `git status --short` 에 추적 안 된 파일이 없다 |
+| V7 | 충족 | `git diff --name-only origin/epic/multi-unit-utility-splitter-i7...HEAD` 가 시험 파일 셋·`apps/web/e2e/support/app.ts`·이 구현 문서뿐이다 |
+
+스텁 위 red 네 가지 확인: 실패 7건이 모두 assertion 실패다. 수집·import·컴파일 오류와 skip·todo 가 0건이다. 실패한 TC-ID 일곱이 task `authors` 와 같다. 통과한 i7 테스트는 없다(`baseline: green` TC 없음).
+
+리뷰 반영(자율 리뷰 1회, `i7-midmonth-door-events.spec.ts` 만 고쳤다). 고친 뒤 게이트 래퍼와 V3 명령을 다시 돌려 위 표 값을 얻었다.
+
+- 「하나 그대로」 단언 둘(TC-003 둘째 누름 뒤 노출, TC-004 누름 뒤 노출)이 대기 없이 바로 셌다. 계획 1절 「늘지 않는다·없다 는 동작 뒤 1초 기다린 다음 센다」 대로 `EVENT_SETTLE_MS` 대기를 앞에 넣었다.
+- TC-003 새로 고침 뒤 노출은 poll 로 `viewsBefore + 1` 에 닿은 뒤 1초 기다려 같은 값인지 한 번 더 본다(뒤따르는 중복 노출을 잡는다).
+- TC-003 의 `sourceCount`·`joinedParams` 가 페이지 인자 없이 tracker 전체를 셌다. 두 도우미에 `page` 인자를 더해 TC-003 은 `visit` 페이지 항목만 본다(판정 요약의 「모두 `page2` 인자로 거른다」 와 코드를 맞췄다).
+- TC-004 의 동의 버튼을 계획 원문 Key(`i2.01.consent_accept`)로 찾게 바꿨다(판정 요약 「동의 버튼」).
+- 반영하지 않은 제안: TC-002 와 TC-001 둘째 열림이 `expectMidmonthDialog` 로 `aria-modal`·`aria-labelledby`·`aria-describedby` 까지 다시 본다는 지적. 계획 TC-002 가 「TC-001 과 같은 글」 과 가격·구독 시작·한도 문구 없음·날짜 칸 없음을 요구해 같은 지역 함수를 쓰는 편이 원문에 가깝고 green 판정을 바꾸지 않아 그대로 뒀다.
+- 구현 뒤에만 판정되는 것 둘은 5절 리스크 그대로다(TC-002 Tab 30번 안 도달, TC-004 동의 전 입구가 하단 띠에 가려지는지). 스텁 위에서는 입구 단언에서 멈춰 그 뒤 줄이 아직 한 번도 돌지 않았다.
 
 ## N. Notes
 

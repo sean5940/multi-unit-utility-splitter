@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { uxKeys } from "../../lib/ux-keys";
 import { MINUTE_MS, isIsoTime } from "../../test/acceptance/support/i5-base";
 import {
   EVENT_SETTLE_MS,
@@ -21,6 +22,9 @@ import {
 // 에뮬레이터 문서를 쓰는 사전 등록 장면이 있어 한 워커에서 차례로 돌린다(설정 workers 1).
 // mode "serial" 은 앞 시험이 지면 뒤 시험을 건너뛰어 TC 마다 판정이 나오지 않으므로 "default" 로 둔다
 test.describe.configure({ mode: "default" });
+
+// 2차 동의 띠의 동의 버튼(i2.01.consent_accept). 공용 K 에 없어 5·6차 시험처럼 여기서 이름을 가져온다
+const CONSENT_ACCEPT = uxKeys.multiUnitUtilitySplitterI201ConsentAccept;
 
 const EMPTY = {};
 const MIDMONTH = { source: "midmonth" };
@@ -55,14 +59,23 @@ const NEW_EVENTS = [
   "pricing_view",
 ];
 
-function joinedParams(tracker: AnalyticsTracker, names: string[]): string {
+// page 를 주면 그 페이지가 낸 항목만 본다
+function joinedParams(
+  tracker: AnalyticsTracker,
+  names: string[],
+  page?: Page,
+): string {
   return names
-    .map((name) => JSON.stringify(eventParams(tracker, name)))
+    .map((name) => JSON.stringify(eventParams(tracker, name, page)))
     .join("|");
 }
 
-function sourceCount(tracker: AnalyticsTracker, source: string): number {
-  return eventParams(tracker, "pricing_view").filter(
+function sourceCount(
+  tracker: AnalyticsTracker,
+  source: string,
+  page?: Page,
+): number {
+  return eventParams(tracker, "pricing_view", page).filter(
     (params) =>
       typeof params === "object" &&
       params !== null &&
@@ -145,7 +158,7 @@ test("TC-multi-unit-utility-splitter-i7-003 동의한 브라우저에서 입구 
   expect(eventParams(tracker, "next_month_pricing_view", visit)).toHaveLength(
     0,
   );
-  const joined = joinedParams(tracker, NEW_EVENTS);
+  const joined = joinedParams(tracker, NEW_EVENTS, visit);
   for (const value of PRIVATE_VALUES) expect(joined).not.toContain(value);
   expect(isIsoTime(await readMidmonthClickMarker(visit))).toBe(true);
 
@@ -154,7 +167,8 @@ test("TC-multi-unit-utility-splitter-i7-003 동의한 브라우저에서 입구 
   await expect(byKey(visit, K.limitDialog)).toHaveCount(0);
   await clickVisible(byKey(visit, K7.door));
   await expect.poll(clicks).toEqual([EMPTY, EMPTY]);
-  await expect.poll(() => sourceCount(tracker, "midmonth")).toBe(2);
+  await expect.poll(() => sourceCount(tracker, "midmonth", visit)).toBe(2);
+  await visit.waitForTimeout(EVENT_SETTLE_MS);
   expect(views()).toEqual([EMPTY]);
 
   // 새로 고치면 새 방문이라 그 페이지의 노출이 하나 더해진다
@@ -162,6 +176,8 @@ test("TC-multi-unit-utility-splitter-i7-003 동의한 브라우저에서 입구 
   await visit.reload();
   await showDoor(visit);
   await expect.poll(() => views().length).toBe(viewsBefore + 1);
+  await visit.waitForTimeout(EVENT_SETTLE_MS);
+  expect(views().length).toBe(viewsBefore + 1);
   await context.close();
 });
 
@@ -172,7 +188,7 @@ test("TC-multi-unit-utility-splitter-i7-004 같은 방문에서 동의하면 이
 
   const { context, page, tracker } = await newTrackedContext(browser);
   await page.goto("/");
-  const accept = page.locator('[data-sdlc-consent="accept"]');
+  const accept = byKey(page, CONSENT_ACCEPT);
   await expect(accept).toBeVisible();
   await showDoor(page);
   await page.waitForTimeout(EVENT_SETTLE_MS);
@@ -205,6 +221,7 @@ test("TC-multi-unit-utility-splitter-i7-004 같은 방문에서 동의하면 이
   await expect
     .poll(() => eventParams(tracker, "pricing_view"))
     .toEqual([MIDMONTH]);
+  await page.waitForTimeout(EVENT_SETTLE_MS);
   expect(eventParams(tracker, "midmonth_door_view")).toEqual([EMPTY]);
   const joined = joinedParams(tracker, NEW_EVENTS);
   for (const value of PRIVATE_VALUES) expect(joined).not.toContain(value);
