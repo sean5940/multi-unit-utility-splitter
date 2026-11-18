@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { ConsentBanner } from "../../components/consent-banner";
 import { PricingView } from "../../components/pricing-view";
 import { PlanList } from "../../components/pricing/plan-list";
 import {
   PricingBackLink,
   PricingBackLinkFallback,
 } from "../../components/pricing/pricing-back-link";
+import { BottomDock } from "../../components/settlement/bottom-dock";
 import { SITE_NAME } from "../../lib/site";
 import { uxKeys } from "../../lib/ux-keys";
 
@@ -49,6 +51,10 @@ export default function PricingPage() {
       <Suspense fallback={<PlanList selected={null} />}>
         <PricingView />
       </Suspense>
+      {/* 동의를 정하지 않은 방문에만 하단 동의 띠가 뜬다. 어느 탭에서 정하든 닫힌다 */}
+      <BottomDock>
+        <ConsentBanner />
+      </BottomDock>
     </main>
   );
 }
