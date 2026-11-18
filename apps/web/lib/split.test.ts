@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   MAX_BILL_TOTAL,
+  isAwaitingBillTotal,
   splitBill,
   type SettlementInput,
   type UnitInput,
@@ -285,5 +286,39 @@ describe("splitBill 오류 판정", () => {
       ok: false,
       errors: [{ kind: "reading_decreased", unitIndex: 0 }],
     });
+  });
+});
+
+describe("isAwaitingBillTotal 총액 대기 판정", () => {
+  test("총액이 비어 있고 이번 달 눈금이 모두 있으면 총액을 기다리는 중이다", () => {
+    expect(isAwaitingBillTotal(inputOf({ billTotal: null }))).toBe(true);
+  });
+
+  test("같은 입력에 총액이 들어 있으면 기다리는 중이 아니다", () => {
+    expect(isAwaitingBillTotal(inputOf({ billTotal: 90000 }))).toBe(false);
+  });
+
+  test("총액이 비어 있어도 이번 달 눈금 하나가 비어 있으면 기다리는 중이 아니다", () => {
+    const units = THREE_UNITS.map((unit, index) =>
+      index === 2 ? { ...unit, curr: null } : unit,
+    );
+
+    expect(isAwaitingBillTotal(inputOf({ billTotal: null, units }))).toBe(
+      false,
+    );
+  });
+
+  test("총액이 비어 있어도 한 호실의 이번 달 눈금이 지난달보다 작으면 기다리는 중이 아니다", () => {
+    const units = THREE_UNITS.map((unit, index) =>
+      index === 1 ? { ...unit, curr: 900 } : unit,
+    );
+
+    expect(isAwaitingBillTotal(inputOf({ billTotal: null, units }))).toBe(
+      false,
+    );
+  });
+
+  test("총액 칸에 0 이 들어 있으면 비어 있는 것이 아니므로 기다리는 중이 아니다", () => {
+    expect(isAwaitingBillTotal(inputOf({ billTotal: 0 }))).toBe(false);
   });
 });

@@ -108,34 +108,54 @@ export interface NextMonthStart {
 }
 
 // ADR: input = { ...nextMonthInput(base), billTotal: null }, prevTotal = base.billTotal. 순수 함수
-// 스텁: TASK-1 이 채운다
 export function startNextMonth(base: SettlementInput): NextMonthStart {
-  return { input: base, prevTotal: null };
+  return {
+    input: { ...nextMonthInput(base), billTotal: null },
+    prevTotal: base.billTotal,
+  };
 }
 
-// ADR: 지난달 총액 참고 문구를 localStorage 에 저장한다
-// 스텁: TASK-1 이 채운다
-export function savePrevTotalHint(_hint: PrevTotalHint): void {
-  // 스텁: TASK-1 이 채운다
+// 지난달 총액 참고 문구를 localStorage 에 저장한다. 저장소를 못 쓰면 건너뛴다
+export function savePrevTotalHint(hint: PrevTotalHint): void {
+  try {
+    localStorage.setItem(
+      PREV_TOTAL_STORAGE_KEY,
+      JSON.stringify({ month: hint.month, total: hint.total }),
+    );
+  } catch {
+    // 저장하지 못해도 이번 화면에서는 상태로 보인다
+  }
 }
 
-// ADR: 없거나 꼴이 틀리면 null
-// 스텁: TASK-1 이 채운다
+// 없거나 꼴이 틀리거나 읽기를 거부하면 null
 export function loadPrevTotalHint(): PrevTotalHint | null {
-  return null;
+  try {
+    const raw = localStorage.getItem(PREV_TOTAL_STORAGE_KEY);
+    if (raw === null) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null) return null;
+    const { month, total } = parsed as Record<string, unknown>;
+    if (typeof month !== "string") return null;
+    if (typeof total !== "number" || !Number.isFinite(total)) return null;
+    return { month, total };
+  } catch {
+    return null;
+  }
 }
 
-// ADR: 저장한 지난달 총액 참고 문구를 지운다
-// 스텁: TASK-1 이 채운다
+// 저장한 지난달 총액 참고 문구를 지운다
 export function clearPrevTotalHint(): void {
-  // 스텁: TASK-1 이 채운다
+  try {
+    localStorage.removeItem(PREV_TOTAL_STORAGE_KEY);
+  } catch {
+    // 지우지 못해도 계산은 계속된다
+  }
 }
 
-// ADR: hint 가 있고 hint.month === month 면 hint.total, 아니면 null. 순수 함수
-// 스텁: TASK-1 이 채운다
+// hint 가 있고 hint.month === month 면 hint.total, 아니면 null. 순수 함수
 export function prevTotalHintFor(
-  _hint: PrevTotalHint | null,
-  _month: string,
+  hint: PrevTotalHint | null,
+  month: string,
 ): number | null {
-  return null;
+  return hint !== null && hint.month === month ? hint.total : null;
 }
