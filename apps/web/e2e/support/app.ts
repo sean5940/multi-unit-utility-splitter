@@ -5,6 +5,7 @@ import {
   type BrowserContext,
   type BrowserContextOptions,
   type Download,
+  type ElementHandle,
   type Locator,
   type Page,
 } from "@playwright/test";
@@ -973,4 +974,97 @@ export async function focusRingOf(
     };
   });
   return ring ?? { style: "", width: "", offset: "", color: "", chain: [] };
+}
+
+// 치수·순서·줄 길이 도우미. 값을 재서 돌려줄 뿐 단언하지 않는다.
+// 요소가 없어도 던지지 않고 빈 배열·NaN·거짓을 돌려줘 뒤 단언이 예외가 아니라 실패로 끝나게 한다
+
+export type Box = {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  width: number;
+  height: number;
+};
+
+// 일치한 요소마다 경계 상자(뷰포트 기준)를 문서 순서대로 돌려준다
+export async function boxesOf(locator: Locator): Promise<Box[]> {
+  return locator.evaluateAll((elements) =>
+    elements.map((element) => {
+      const { left, right, top, bottom, width, height } =
+        element.getBoundingClientRect();
+      return { left, right, top, bottom, width, height };
+    }),
+  );
+}
+
+// 상자들이 가로로 걸친 폭: right 최댓값에서 left 최솟값을 뺀다. 상자가 없으면 NaN
+export function spanOf(boxes: Box[]): number {
+  if (boxes.length === 0) return NaN;
+  return (
+    Math.max(...boxes.map((box) => box.right)) -
+    Math.min(...boxes.map((box) => box.left))
+  );
+}
+
+// 각 locator 의 첫 요소가 앞에서 뒤로 문서 순서대로 놓였는지. 요소가 하나라도 없으면 거짓
+export async function documentOrderHolds(
+  page: Page,
+  locators: Locator[],
+): Promise<boolean> {
+  const handles: ElementHandle[] = [];
+  for (const locator of locators) {
+    const [handle] = await locator.first().elementHandles();
+    if (!handle) return false;
+    handles.push(handle);
+  }
+  return page.evaluate(
+    (nodes) =>
+      nodes.every((node, index) => {
+        const previous = nodes[index - 1];
+        return (
+          previous === undefined ||
+          (previous.compareDocumentPosition(node) &
+            Node.DOCUMENT_POSITION_FOLLOWING) !==
+            0
+        );
+      }),
+    handles,
+  );
+}
+
+// 가로 넘침이 없는지: 문서 가로 길이가 창 너비 이하인가
+export async function pageFitsWidth(page: Page): Promise<boolean> {
+  return page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+}
+
+// 일치한 요소마다 안 글자를 하나씩 Range 로 재서 같은 top(2px 안)인 글자를 한 줄로 묶고
+// 가장 긴 줄의 글자 수를 돌려준다. 너비 0 인 글자(줄 끝에서 접힌 공백)는 세지 않는다.
+// 글자를 하나도 못 잰 요소는 0 이다
+export async function longestLineLengths(locator: Locator): Promise<number[]> {
+  return locator.evaluateAll((elements) =>
+    elements.map((element) => {
+      const lines: { top: number; count: number }[] = [];
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = node.textContent ?? "";
+        for (let index = 0; index < text.length; index += 1) {
+          const range = document.createRange();
+          range.setStart(node, index);
+          range.setEnd(node, index + 1);
+          const rect = Array.from(range.getClientRects()).find(
+            (item) => item.width > 0,
+          );
+          if (!rect) continue;
+          const line = lines.find((item) => Math.abs(item.top - rect.top) <= 2);
+          if (line) line.count += 1;
+          else lines.push({ top: rect.top, count: 1 });
+        }
+      }
+      return Math.max(0, ...lines.map((line) => line.count));
+    }),
+  );
 }
