@@ -758,8 +758,12 @@ export function eventNames(tracker: AnalyticsTracker): string[] {
 
 export type Rgb = [number, number, number];
 
-// 계산된 색 문자열에서 숫자만 뽑는다. 알파가 없으면 1 이다
+// 계산된 색 문자열에서 숫자만 뽑는다. 알파가 없으면 1 이다.
+// 채널 꼴이 아닌 값(color-mix 가 풀어 낸 다른 색 공간 등)은 숫자를 잘못 읽지 않도록 NaN 으로 흘린다
 export function parseColor(text: string): { channels: Rgb; alpha: number } {
+  if (!text.trim().startsWith("rgb")) {
+    return { channels: [NaN, NaN, NaN], alpha: NaN };
+  }
   const [r, g, b, a] = (text.match(/[\d.]+/g) ?? []).map(Number);
   return {
     channels: [r ?? NaN, g ?? NaN, b ?? NaN],

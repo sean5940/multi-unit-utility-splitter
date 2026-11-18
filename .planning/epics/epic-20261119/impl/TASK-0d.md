@@ -152,4 +152,5 @@ batch 를 끝낸 워커가 여기에 옮겨 적는다. 채팅으로만 보고하
 - batch 2 의 TC-007 은 `documentOrderHolds` 가 아직 없어 순서 비교를 `page.evaluate` 로 직접 쓴다. Batch 5 가 도우미를 더한 뒤 TC-007 은 다시 고치지 않는다(green 시험을 건드리지 않는다).
 - TC-009 는 이 장비의 `python3`, `~/.ai-config/scripts/sdlc/ui_lint.py`(실재 확인함), Product 기준 디렉토리의 DESIGN.md(`~/Product/multi-unit-utility-splitter/DESIGN.md`, 실재 확인함)가 있어야 돈다. worktree 에서는 `ui_lint` 가 저장소 안에서 DESIGN.md 를 못 찾으면 Product 기준 디렉토리를 `git` 공용 디렉토리 이름으로 찾는다.
 - 무인 경로 가정 요약: 계획이 정하지 않은 판별식(A3·A5·A7·A8)은 가장 관습적인 쪽(경계 상자 보임 판정, 색 구별, 키 접두 일치, 글자별 `Range`)을 택했고 판정 요약 첫 행만 사람 확인이 필요하다. 그 행이 있어 무인 PR 은 draft 로 보낸다.
+- 마무리 세션 확인: 게이트 래퍼 `GATE_VERIFY_RESULT=green`, `verify_reported_tests.py` `REPORTED_TESTS=green`(7개 파일 모두 ok). 에뮬레이터 포트 8080 과 Playwright 서버 포트 4173 이 다른 병렬 워커에 잡혀 있어 V2~V7(에뮬레이터·Playwright 실행)은 이 세션에서도 돌리지 못했다. 시험이 의도대로 red·green 인지는 정착 뒤 CIC-0032 실행으로 확인해야 한다.
 - 시험 이름 예: `test("TC-epic-20261119-001 세 화면의 주 버튼 바탕이 두 테마 모두 옛 청록 범위 밖이고 라이트 바탕이 옛 회녹색과 다르다", …)`. 제목은 context 사본 2절 TC 제목 그대로 쓴다.
