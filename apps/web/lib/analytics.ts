@@ -200,29 +200,60 @@ export function maybeTrackCycleReturn(now: Date = new Date()): void {
   }
 }
 
-// ADR: 동의 granted 일 때만 track(next_month_start) 와 두 표지 쓰기. 아니면 아무것도 하지 않는다
-// 스텁: TASK-1 이 채운다
+// 실제로 보낼 수 있을 때(동의 + 측정 ID)만 next_month_start 를 보내고 두 표지를 쓴다.
+// 이벤트 없이 표지만 남으면 다음 달 지표의 분모와 분자가 어긋난다. 금액·눈금·호실 이름은 싣지 않는다
 export function trackNextMonthStart(
-  _prevTotalHint: "shown" | "none",
-  _now?: Date,
+  prevTotalHint: "shown" | "none",
+  now: Date = new Date(),
 ): void {
-  // 스텁: TASK-1 이 채운다
+  if (!canTrack()) return;
+  track({
+    name: "next_month_start",
+    params: { prev_total_hint: prevTotalHint },
+  });
+  const startedAt = now.toISOString();
+  try {
+    sessionStorage.setItem(NEXT_MONTH_SESSION_KEY, startedAt);
+  } catch {
+    // 세션 표지를 못 써도 장기 표지는 쓴다
+  }
+  try {
+    localStorage.setItem(NEXT_MONTH_STARTED_KEY, startedAt);
+  } catch {
+    // 장기 표지를 못 써도 세션 표지는 남는다
+  }
 }
 
-// ADR: 세션 표지가 있고 30분 안이면 true. 지우지 않는다
-// 스텁: TASK-1 이 채운다
-export function hasRecentNextMonthStart(_now?: Date): boolean {
-  return false;
+// 세션 표지가 있고 30분 안이면 true. 지우지 않는다
+export function hasRecentNextMonthStart(now: Date = new Date()): boolean {
+  try {
+    const raw = sessionStorage.getItem(NEXT_MONTH_SESSION_KEY);
+    if (raw === null) return false;
+    const startedAt = Date.parse(raw);
+    if (Number.isNaN(startedAt)) return false;
+    return now.getTime() - startedAt <= NEXT_MONTH_SESSION_TTL_MS;
+  } catch {
+    return false;
+  }
 }
 
-// ADR: localStorage 표지가 있으면 true
-// 스텁: TASK-1 이 채운다
+// localStorage 표지가 있으면 true
 export function hasNextMonthStarted(): boolean {
-  return false;
+  try {
+    return localStorage.getItem(NEXT_MONTH_STARTED_KEY) !== null;
+  } catch {
+    return false;
+  }
 }
 
-// ADR: getConsent() === 'granted' 이고 FIRST_NOTICE_STORAGE_KEY 가 비었을 때만 now 의 ISO 시각을 쓴다. 이미 있으면 그대로
-// 스텁: TASK-1 이 채운다
-export function recordFirstNotice(_now?: Date): void {
-  // 스텁: TASK-1 이 채운다
+// 동의했고 첫 안내문 시각이 비었을 때만 now 의 ISO 시각을 쓴다. 이미 있으면 그대로 둔다
+export function recordFirstNotice(now: Date = new Date()): void {
+  if (getConsent() !== "granted") return;
+  try {
+    if (localStorage.getItem(FIRST_NOTICE_STORAGE_KEY) === null) {
+      localStorage.setItem(FIRST_NOTICE_STORAGE_KEY, now.toISOString());
+    }
+  } catch {
+    // 저장소를 못 쓰면 시각을 남기지 않는다
+  }
 }

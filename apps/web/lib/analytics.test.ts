@@ -4,12 +4,19 @@ import {
   CONSENT_STORAGE_KEY,
   CYCLE_RETURN_SENT_STORAGE_KEY,
   FIRST_NOTICE_STORAGE_KEY,
+  NEXT_MONTH_SESSION_KEY,
+  NEXT_MONTH_SESSION_TTL_MS,
+  NEXT_MONTH_STARTED_KEY,
   getConsent,
+  hasNextMonthStarted,
+  hasRecentNextMonthStart,
   maybeTrackCycleReturn,
   onConsentChange,
+  recordFirstNotice,
   setConsent,
   subscribeConsent,
   track,
+  trackNextMonthStart,
 } from "./analytics";
 
 const MEASUREMENT_ID = "G-TEST123";
@@ -253,5 +260,146 @@ describe("첫 안내문 뒤 다시 돌아온 계산(cycle_return)", () => {
 
     expect(sentEvents()).toEqual([]);
     expect(localStorage.getItem(CYCLE_RETURN_SENT_STORAGE_KEY)).toBeNull();
+  });
+});
+
+describe("다음 달 정산 시작 뒤 30분 안 판정", () => {
+  const STARTED_AT = new Date("2026-11-18T09:00:00.000Z");
+
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+
+  test("표지를 쓴 지 정확히 30분이 지났으면 아직 30분 안이다", () => {
+    sessionStorage.setItem(NEXT_MONTH_SESSION_KEY, STARTED_AT.toISOString());
+
+    const now = new Date(STARTED_AT.getTime() + NEXT_MONTH_SESSION_TTL_MS);
+
+    expect(hasRecentNextMonthStart(now)).toBe(true);
+  });
+
+  test("표지를 쓴 지 30분에서 1밀리초가 더 지났으면 30분 안이 아니다", () => {
+    sessionStorage.setItem(NEXT_MONTH_SESSION_KEY, STARTED_AT.toISOString());
+
+    const now = new Date(STARTED_AT.getTime() + NEXT_MONTH_SESSION_TTL_MS + 1);
+
+    expect(hasRecentNextMonthStart(now)).toBe(false);
+  });
+
+  test("표지가 없거나 시각 글자가 아니면 30분 안이 아니다", () => {
+    expect(hasRecentNextMonthStart(STARTED_AT)).toBe(false);
+
+    sessionStorage.setItem(NEXT_MONTH_SESSION_KEY, "방금");
+    expect(hasRecentNextMonthStart(STARTED_AT)).toBe(false);
+
+    sessionStorage.setItem(NEXT_MONTH_SESSION_KEY, "");
+    expect(hasRecentNextMonthStart(STARTED_AT)).toBe(false);
+  });
+});
+
+describe("다음 달 정산 시작 표지 쓰기", () => {
+  const STARTED_AT = new Date("2026-11-18T09:00:00.000Z");
+
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+
+  test("동의했고 측정 ID 가 있으면 두 표지에 같은 시각을 쓴다", () => {
+    setConsent("granted");
+
+    trackNextMonthStart("shown", STARTED_AT);
+
+    expect(sessionStorage.getItem(NEXT_MONTH_SESSION_KEY)).toBe(
+      STARTED_AT.toISOString(),
+    );
+    expect(localStorage.getItem(NEXT_MONTH_STARTED_KEY)).toBe(
+      STARTED_AT.toISOString(),
+    );
+    expect(hasNextMonthStarted()).toBe(true);
+  });
+
+  test("측정 ID 가 비어 있으면 동의해도 표지를 쓰지 않는다", () => {
+    vi.stubEnv("NEXT_PUBLIC_GA4_MEASUREMENT_ID", "");
+    setConsent("granted");
+
+    trackNextMonthStart("shown", STARTED_AT);
+
+    expect(sessionStorage.getItem(NEXT_MONTH_SESSION_KEY)).toBeNull();
+    expect(localStorage.getItem(NEXT_MONTH_STARTED_KEY)).toBeNull();
+    expect(hasNextMonthStarted()).toBe(false);
+  });
+
+  test("동의하지 않았으면 표지를 쓰지 않는다", () => {
+    trackNextMonthStart("none", STARTED_AT);
+
+    expect(sessionStorage.getItem(NEXT_MONTH_SESSION_KEY)).toBeNull();
+    expect(localStorage.getItem(NEXT_MONTH_STARTED_KEY)).toBeNull();
+  });
+
+  test("저장소가 쓰기를 거부해도 표지와 첫 안내문 시각을 쓸 때 예외가 나지 않는다", () => {
+    setConsent("granted");
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("쓰기 거부", "SecurityError");
+    });
+
+    try {
+      expect(() => trackNextMonthStart("shown", STARTED_AT)).not.toThrow();
+      expect(() => recordFirstNotice(STARTED_AT)).not.toThrow();
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  test("저장소가 읽기를 거부하면 30분 안 판정과 시작 표지 확인이 던지지 않고 false 다", () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("읽기 거부", "SecurityError");
+    });
+
+    try {
+      expect(hasRecentNextMonthStart(STARTED_AT)).toBe(false);
+      expect(hasNextMonthStarted()).toBe(false);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+});
+
+describe("첫 안내문 시각 기록", () => {
+  const FIRST_AT = new Date("2026-11-18T09:00:00.000Z");
+  const LATER_AT = new Date("2026-11-19T09:00:00.000Z");
+
+  test("동의를 정하지 않았으면 시각을 쓰지 않는다", () => {
+    recordFirstNotice(FIRST_AT);
+
+    expect(localStorage.getItem(FIRST_NOTICE_STORAGE_KEY)).toBeNull();
+  });
+
+  test("거절했으면 시각을 쓰지 않는다", () => {
+    setConsent("denied");
+
+    recordFirstNotice(FIRST_AT);
+
+    expect(localStorage.getItem(FIRST_NOTICE_STORAGE_KEY)).toBeNull();
+  });
+
+  test("동의했고 비어 있으면 그 시각을 쓴다", () => {
+    setConsent("granted");
+
+    recordFirstNotice(FIRST_AT);
+
+    expect(localStorage.getItem(FIRST_NOTICE_STORAGE_KEY)).toBe(
+      FIRST_AT.toISOString(),
+    );
+  });
+
+  test("이미 값이 있으면 동의해도 그 값을 그대로 둔다", () => {
+    setConsent("granted");
+    recordFirstNotice(FIRST_AT);
+
+    recordFirstNotice(LATER_AT);
+
+    expect(localStorage.getItem(FIRST_NOTICE_STORAGE_KEY)).toBe(
+      FIRST_AT.toISOString(),
+    );
   });
 });

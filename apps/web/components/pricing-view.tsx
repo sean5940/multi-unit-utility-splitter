@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, type JSX } from "react";
-import { track } from "../lib/analytics";
+import { hasNextMonthStarted, track } from "../lib/analytics";
 import { hasRecentMoveoutCalc } from "../lib/moveout-analytics";
 import { parsePlan, parsePricingSource } from "../lib/plan";
 import { PlanList } from "./pricing/plan-list";
@@ -18,15 +18,20 @@ export function PricingView(): JSX.Element {
   const source = parsePricingSource(params.get("source"));
 
   useEffect(() => {
+    const viewSource = source === "moveout" ? "moveout" : "page";
+    track({ name: "pricing_view", params: { source: viewSource } });
+    if (hasNextMonthStarted()) {
+      track({
+        name: "next_month_pricing_view",
+        params: { source: viewSource },
+      });
+    }
     if (source === "moveout") {
-      track({ name: "pricing_view", params: { source: "moveout" } });
       track({ name: "moveout_pricing_view", params: {} });
       if (hasRecentMoveoutCalc()) {
         track({ name: "moveout_calc_pricing_view", params: {} });
       }
-      return;
     }
-    track({ name: "pricing_view", params: { source: "page" } });
   }, [source]);
 
   return (
