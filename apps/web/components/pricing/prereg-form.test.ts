@@ -2,7 +2,11 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { HISTORY_CLICK_SESSION_KEY, setConsent } from "../../lib/analytics";
+import {
+  HISTORY_CLICK_SESSION_KEY,
+  MIDMONTH_CLICK_SESSION_KEY,
+  setConsent,
+} from "../../lib/analytics";
 import { submitPreregistration } from "../../lib/preregister";
 import { uxKeys } from "../../lib/ux-keys";
 import { PreregForm } from "./prereg-form";
@@ -149,7 +153,7 @@ test("이력 입구를 최근에 누른 방문에서 사전 등록이 저장되�
   ]);
 });
 
-test("이력 입구를 누른 적이 없는 방문에서 사전 등록이 저장되면 이력 사전 등록 이벤트는 나가지 않는다", async () => {
+test("이력 입구도 달 중간 입구도 누른 적이 없는 방문에서 사전 등록이 저장되면 일반 등록 이벤트만 나간다", async () => {
   enableAnalytics();
   vi.mocked(submitPreregistration).mockResolvedValue({ ok: true });
   typeEmail("owner@example.com");
@@ -157,4 +161,47 @@ test("이력 입구를 누른 적이 없는 방문에서 사전 등록이 저장
   await pressSubmit();
 
   expect(sentEvents()).toEqual([["preregister_submit", { plan: "monthly" }]]);
+});
+
+test("달 중간 입구를 방금 누른 방문에서 사전 등록이 저장되면 일반 등록 이벤트 다음에 달 중간 사전 등록 이벤트가 같은 요금제로 나간다", async () => {
+  enableAnalytics();
+  sessionStorage.setItem(MIDMONTH_CLICK_SESSION_KEY, new Date().toISOString());
+  vi.mocked(submitPreregistration).mockResolvedValue({ ok: true });
+  typeEmail("owner@example.com");
+
+  await pressSubmit();
+
+  expect(sentEvents()).toEqual([
+    ["preregister_submit", { plan: "monthly" }],
+    ["midmonth_preregister_submit", { plan: "monthly" }],
+  ]);
+});
+
+test("달 중간 입구를 두 시간 전에 누른 방문에서 사전 등록이 저장되면 달 중간 사전 등록 이벤트는 나가지 않는다", async () => {
+  enableAnalytics();
+  const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+  sessionStorage.setItem(MIDMONTH_CLICK_SESSION_KEY, twoHoursAgo.toISOString());
+  vi.mocked(submitPreregistration).mockResolvedValue({ ok: true });
+  typeEmail("owner@example.com");
+
+  await pressSubmit();
+
+  expect(sentEvents()).toEqual([["preregister_submit", { plan: "monthly" }]]);
+});
+
+test("이력 입구와 달 중간 입구를 둘 다 방금 누른 방문에서 사전 등록이 저장되면 이력과 달 중간 사전 등록 이벤트가 이 순서로 같은 요금제로 나간다", async () => {
+  enableAnalytics();
+  const now = new Date().toISOString();
+  sessionStorage.setItem(HISTORY_CLICK_SESSION_KEY, now);
+  sessionStorage.setItem(MIDMONTH_CLICK_SESSION_KEY, now);
+  vi.mocked(submitPreregistration).mockResolvedValue({ ok: true });
+  typeEmail("owner@example.com");
+
+  await pressSubmit();
+
+  expect(sentEvents()).toEqual([
+    ["preregister_submit", { plan: "monthly" }],
+    ["history_preregister_submit", { plan: "monthly" }],
+    ["midmonth_preregister_submit", { plan: "monthly" }],
+  ]);
 });

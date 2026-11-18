@@ -329,21 +329,60 @@ export interface MidmonthViewTracker {
   readonly sent: boolean; // 이 방문에서 보냈는가
 }
 
-// 스텁: 아직 아무것도 보내지 않는다. 노출 규칙은 달 중간 입구 구현 task 가 채운다
+// 방문마다 하나 만든다. 입구가 처음 절반 이상 보였고 동의 granted·측정 ID 가 갖춰진 순간 midmonth_door_view 를 한 번만 보낸다.
+// 보임은 동의와 상관없이 기억해 두고, 동의가 나중에 정해지면 onConsentGranted 에서 따라잡는다.
+// sent 는 실제로 보냈을 때만 켠다
 export function createMidmonthViewTracker(): MidmonthViewTracker {
+  let visible = false;
+  let sent = false;
+
+  function trySend() {
+    if (sent || !visible || !canTrack()) return;
+    track({ name: "midmonth_door_view", params: {} });
+    sent = true;
+  }
+
   return {
-    markVisible() {},
-    onConsentGranted() {},
-    sent: false,
+    markVisible() {
+      visible = true;
+      trySend();
+    },
+    onConsentGranted() {
+      trySend();
+    },
+    get sent() {
+      return sent;
+    },
   };
 }
 
-// 스텁: 아직 이벤트도 세션 표지도 쓰지 않는다
-export function trackMidmonthDoorClick(_now?: Date): void {}
+// 달 중간 입구 클릭. 누를 때마다 클릭·pricing_view{midmonth}(5차 표지가 있으면 next_month_pricing_view 도)를 보내고
+// 실제로 보낸 순간에만 세션 표지를 쓴다. 저장소를 못 쓰면 표지만 건너뛴다
+export function trackMidmonthDoorClick(now: Date = new Date()): void {
+  if (!canTrack()) return;
+  track({ name: "midmonth_door_click", params: {} });
+  track({ name: "pricing_view", params: { source: "midmonth" } });
+  if (hasNextMonthStarted()) {
+    track({ name: "next_month_pricing_view", params: { source: "midmonth" } });
+  }
+  try {
+    sessionStorage.setItem(MIDMONTH_CLICK_SESSION_KEY, now.toISOString());
+  } catch {
+    // 표지를 못 써도 이벤트는 이미 보냈다
+  }
+}
 
-// 스텁: 늘 false 다
-export function hasRecentMidmonthDoorClick(_now?: Date): boolean {
-  return false;
+// 세션 표지가 있고 30분(경계 포함) 안이면 true. 지우지 않는다
+export function hasRecentMidmonthDoorClick(now: Date = new Date()): boolean {
+  try {
+    const raw = sessionStorage.getItem(MIDMONTH_CLICK_SESSION_KEY);
+    if (raw === null) return false;
+    const clickedAt = Date.parse(raw);
+    if (Number.isNaN(clickedAt)) return false;
+    return now.getTime() - clickedAt <= MIDMONTH_CLICK_SESSION_TTL_MS;
+  } catch {
+    return false;
+  }
 }
 
 // 동의했고 첫 안내문 시각이 비었을 때만 now 의 ISO 시각을 쓴다. 이미 있으면 그대로 둔다

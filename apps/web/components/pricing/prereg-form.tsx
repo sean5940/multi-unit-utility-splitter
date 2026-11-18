@@ -1,7 +1,11 @@
 "use client";
 
 import { useId, useRef, useState, type FormEvent, type JSX } from "react";
-import { hasRecentHistoryDoorClick, track } from "../../lib/analytics";
+import {
+  hasRecentHistoryDoorClick,
+  hasRecentMidmonthDoorClick,
+  track,
+} from "../../lib/analytics";
 import type { Plan, PricingSource } from "../../lib/plan";
 import { isValidEmail, submitPreregistration } from "../../lib/preregister";
 import { uxKeys } from "../../lib/ux-keys";
@@ -49,6 +53,12 @@ export function PreregForm({
       if (hasRecentHistoryDoorClick()) {
         track({
           name: "history_preregister_submit",
+          params: { plan: eventPlan },
+        });
+      }
+      if (hasRecentMidmonthDoorClick()) {
+        track({
+          name: "midmonth_preregister_submit",
           params: { plan: eventPlan },
         });
       }
