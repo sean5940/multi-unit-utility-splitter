@@ -1068,3 +1068,172 @@ export async function longestLineLengths(locator: Locator): Promise<number[]> {
     }),
   );
 }
+
+// 고정 요소·포커스 순회 도우미. 값을 재서 돌려줄 뿐 단언하지 않는다.
+// 요소가 없어도 던지지 않고 빈 배열·빈 글자를 돌려줘 뒤 단언이 예외가 아니라 실패로 끝나게 한다
+
+export interface FixedElement {
+  // 요소 자신의 data-ux-key. 없으면 빈 글자
+  key: string;
+  tag: string;
+  position: string;
+  box: Box;
+}
+
+// position 이 fixed 나 sticky 이고 경계 상자 높이가 0 보다 큰 요소 전부(테스트 계획 1절의 고정 요소 뜻)
+export async function fixedElements(page: Page): Promise<FixedElement[]> {
+  return page.evaluate(() =>
+    Array.from(document.querySelectorAll("*")).flatMap((element) => {
+      const position = getComputedStyle(element).position;
+      if (position !== "fixed" && position !== "sticky") return [];
+      const { left, right, top, bottom, width, height } =
+        element.getBoundingClientRect();
+      if (height <= 0) return [];
+      return [
+        {
+          key: element.getAttribute("data-ux-key") ?? "",
+          tag: element.tagName.toLowerCase(),
+          position,
+          box: { left, right, top, bottom, width, height },
+        },
+      ];
+    }),
+  );
+}
+
+// 두 경계 상자의 교집합 넓이가 0 보다 크면 겹친 것이다
+export function boxesIntersect(a: Box, b: Box): boolean {
+  return (
+    Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0 &&
+    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0
+  );
+}
+
+// 뷰포트에 걸친 button·input·select·textarea·a 가운데 고정 요소의 자손이 아닌 것이
+// 고정 요소와 겹치면 그 설명(태그, 키나 글, 겹친 고정 요소)을 모아 돌려준다. 안 겹치면 빈 배열
+export async function controlsOverlappingFixed(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const fixed = Array.from(document.querySelectorAll("*"))
+      .filter((element) => {
+        const position = getComputedStyle(element).position;
+        return (
+          (position === "fixed" || position === "sticky") &&
+          element.getBoundingClientRect().height > 0
+        );
+      })
+      .map((element) => ({ element, box: element.getBoundingClientRect() }));
+    const overlaps = (a: DOMRect, b: DOMRect) =>
+      Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0 &&
+      Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0;
+    const described: string[] = [];
+    for (const control of document.querySelectorAll(
+      "button, input, select, textarea, a",
+    )) {
+      const box = control.getBoundingClientRect();
+      if (
+        control.getClientRects().length === 0 ||
+        box.width <= 0 ||
+        box.height <= 0 ||
+        getComputedStyle(control).visibility === "hidden"
+      ) {
+        continue;
+      }
+      const inViewport =
+        box.bottom > 0 &&
+        box.top < window.innerHeight &&
+        box.right > 0 &&
+        box.left < window.innerWidth;
+      if (!inViewport) continue;
+      if (fixed.some((item) => item.element.contains(control))) continue;
+      const hit = fixed.find((item) => overlaps(box, item.box));
+      if (!hit) continue;
+      const name = (element: Element) =>
+        element.getAttribute("data-ux-key") ?? element.tagName.toLowerCase();
+      const text = (control.textContent ?? "").replace(/\s+/g, " ").trim();
+      described.push(
+        `${control.tagName.toLowerCase()} ${name(control)} ${text.slice(0, 20)} 가 고정 요소 ${name(hit.element)} 와 겹침`,
+      );
+    }
+    return described;
+  });
+}
+
+export interface FocusSnapshot {
+  // html 아래 형제 순번을 이은 글자. 같은 요소인지 견주는 데 쓴다
+  path: string;
+  // 요소 자신이거나 가장 가까운 조상의 data-ux-key. 없으면 빈 글자
+  key: string;
+  tag: string;
+  // 포커스가 body(나 html)에 있다. 가리키는 요소가 없는 것과 같다
+  isBody: boolean;
+  outlineStyle: string;
+  outlineWidth: string;
+  box: Box;
+  // 포커스 요소가 bandKey 요소 안(자신 포함)에 있다
+  inBand: boolean;
+  // 같은 순간 고정 요소 가운데 포커스 요소를 품지 않은 것의 상자
+  fixedBoxes: Box[];
+}
+
+// 지금 포커스를 받은 요소와 같은 순간의 고정 요소 상자들을 잰다. 포커스가 스크롤을 일으켜도
+// 위치가 멈춘 뒤 재려고 스크롤 위치가 두 번 같아질 때까지(최대 열 번) 30ms 씩 기다린다
+export async function focusSnapshot(
+  page: Page,
+  bandKey: string,
+): Promise<FocusSnapshot> {
+  return page.evaluate(async (band) => {
+    let previous = [window.scrollX, window.scrollY];
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      const current = [window.scrollX, window.scrollY];
+      if (current[0] === previous[0] && current[1] === previous[1]) break;
+      previous = current;
+    }
+    const element = document.activeElement ?? document.body;
+    const parts: string[] = [];
+    for (
+      let node: Element | null = element;
+      node && node !== document.documentElement;
+      node = node.parentElement
+    ) {
+      const siblings = node.parentElement
+        ? Array.from(node.parentElement.children)
+        : [];
+      parts.push(`${node.tagName.toLowerCase()}:${siblings.indexOf(node)}`);
+    }
+    const { left, right, top, bottom, width, height } =
+      element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    const fixedBoxes = Array.from(document.querySelectorAll("*"))
+      .filter((candidate) => {
+        const position = getComputedStyle(candidate).position;
+        return (
+          (position === "fixed" || position === "sticky") &&
+          candidate.getBoundingClientRect().height > 0 &&
+          !candidate.contains(element)
+        );
+      })
+      .map((candidate) => {
+        const rect = candidate.getBoundingClientRect();
+        return {
+          left: rect.left,
+          right: rect.right,
+          top: rect.top,
+          bottom: rect.bottom,
+          width: rect.width,
+          height: rect.height,
+        };
+      });
+    return {
+      path: parts.reverse().join(">"),
+      key: element.closest("[data-ux-key]")?.getAttribute("data-ux-key") ?? "",
+      tag: element.tagName.toLowerCase(),
+      isBody: element === document.body || element === document.documentElement,
+      outlineStyle: style.outlineStyle,
+      outlineWidth: style.outlineWidth,
+      box: { left, right, top, bottom, width, height },
+      inBand: element.closest(`[data-ux-key="${band}"]`) !== null,
+      fixedBoxes,
+    };
+  }, bandKey);
+}
