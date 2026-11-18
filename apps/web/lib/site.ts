@@ -1,4 +1,5 @@
 export const SITE_NAME = "호실 공과금 정산기";
+export const SERVICE_NAME = SITE_NAME;
 
 const DEFAULT_SITE_URL = "https://hosil-utility-split.web.app";
 
