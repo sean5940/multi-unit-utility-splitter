@@ -6,10 +6,12 @@ const entries = Object.entries(uxKeys);
 const I2_PREFIX = "ux.multi_unit_utility_splitter_i2.";
 const I3_PREFIX = "ux.multi_unit_utility_splitter_i3.";
 const I4_PREFIX = "ux.multi_unit_utility_splitter_i4.";
+const I5_PREFIX = "ux.multi_unit_utility_splitter_i5.";
 
 const i2Entries = entries.filter(([, value]) => value.startsWith(I2_PREFIX));
 const i3Entries = entries.filter(([, value]) => value.startsWith(I3_PREFIX));
 const i4Entries = entries.filter(([, value]) => value.startsWith(I4_PREFIX));
+const i5Entries = entries.filter(([, value]) => value.startsWith(I5_PREFIX));
 
 // 값에서 `ux.` 를 떼고 `.`·`_` 로 나눠 camelCase 로 잇는다
 function deriveName(value: string): string {
@@ -26,14 +28,14 @@ function countOf(list: [string, string][], screen: string): number {
 }
 
 describe("UX Key 상수 전체", () => {
-  it("Key 는 2차 53개, 3차 38개, 이번 8개를 합쳐 99개다", () => {
-    expect(entries).toHaveLength(99);
+  it("Key 는 2차 53개, 3차 38개, 4차 8개, 이번 2개를 합쳐 101개다", () => {
+    expect(entries).toHaveLength(101);
   });
 
-  it("2차·3차·이번 묶음 어디에도 들지 않는 값이 없다", () => {
-    expect(i2Entries.length + i3Entries.length + i4Entries.length).toBe(
-      entries.length,
-    );
+  it("2차·3차·4차·이번 묶음 어디에도 들지 않는 값이 없다", () => {
+    expect(
+      i2Entries.length + i3Entries.length + i4Entries.length + i5Entries.length,
+    ).toBe(entries.length);
   });
 
   it("상수 이름은 값을 .·_ 로 나눠 camelCase 로 이은 이름과 같다", () => {
@@ -54,6 +56,12 @@ describe("UX Key 상수 전체", () => {
     );
     expect(uxKeys.multiUnitUtilitySplitterI402MonthError).toBe(
       "ux.multi_unit_utility_splitter_i4.02.month_error",
+    );
+    expect(uxKeys.multiUnitUtilitySplitterI501PrevTotalHint).toBe(
+      "ux.multi_unit_utility_splitter_i5.01.prev_total_hint",
+    );
+    expect(uxKeys.multiUnitUtilitySplitterI501TotalWait).toBe(
+      "ux.multi_unit_utility_splitter_i5.01.total_wait",
     );
   });
 
@@ -170,7 +178,7 @@ describe("3차 에픽 UX Key", () => {
   });
 });
 
-describe("이번 에픽 UX Key", () => {
+describe("4차 에픽 UX Key", () => {
   it("Key 는 8개다", () => {
     expect(i4Entries).toHaveLength(8);
   });
@@ -203,5 +211,29 @@ describe("이번 에픽 UX Key", () => {
       "01.cap_note",
       "02.month_error",
     ]);
+  });
+});
+
+describe("이번 에픽 UX Key", () => {
+  it("Key 는 2개다", () => {
+    expect(i5Entries).toHaveLength(2);
+  });
+
+  it("화면별 Key 수는 정산 입력 다음 달 정산 고리 2개다", () => {
+    expect(countOf(i5Entries, "01")).toBe(2);
+  });
+
+  it("값은 모두 ux.multi_unit_utility_splitter_i5.화면번호.이름 꼴이다", () => {
+    const pattern = /^ux\.multi_unit_utility_splitter_i5\.01\.[a-z][a-z0-9_]*$/;
+
+    expect(i5Entries.filter(([, value]) => !pattern.test(value))).toEqual([]);
+  });
+
+  it("값의 화면번호 뒤 이름이 정한 2개 목록과 순서까지 같다", () => {
+    const suffixes = i5Entries.map(([, value]) =>
+      value.slice(I5_PREFIX.length),
+    );
+
+    expect(suffixes).toEqual(["01.prev_total_hint", "01.total_wait"]);
   });
 });
