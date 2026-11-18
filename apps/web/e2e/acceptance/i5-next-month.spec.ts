@@ -219,7 +219,8 @@ test("TC-multi-unit-utility-splitter-i5-005 지난달 총액 문구는 이번 �
       PREV_TOTAL_KEY,
     ),
   ).toBeNull();
-  await expect(byKey(importPage, K.billTotal)).toHaveValue("90000");
+  // 총액 칸은 i2 TC-009 처럼 천 단위 쉼표 꼴로 보인다(값은 90000)
+  await expect(byKey(importPage, K.billTotal)).toHaveValue("90,000");
   expect((JSON.parse(text) as { version?: unknown }).version).toBe(1);
   await importer.close();
 });

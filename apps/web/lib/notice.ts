@@ -1,4 +1,4 @@
-import { FIRST_NOTICE_STORAGE_KEY, getConsent, track } from "./analytics";
+import { hasRecentNextMonthStart, recordFirstNotice, track } from "./analytics";
 import { formatRatio, formatWon } from "./format";
 import type { Method, SettlementInput, SplitResult } from "./split";
 
@@ -44,22 +44,16 @@ export function buildNoticeText(
   return lines.join("\n");
 }
 
-// 동의해서 이벤트가 나가는 때만 첫 안내문 시각을 남긴다(덮어쓰지 않음)
+// 첫 안내문 시각은 동의했을 때만 한 번 남기고(recordFirstNotice), notice_generate 를 보낸다.
+// 다음 달 정산을 시작한 지 30분이 안 됐으면 같은 params 로 next_month_notice_generate 도 보낸다
 export function trackNoticeGenerate(
   format: "sms" | "pdf",
   units: number,
 ): void {
-  if (getConsent() === "granted") {
-    try {
-      if (localStorage.getItem(FIRST_NOTICE_STORAGE_KEY) === null) {
-        localStorage.setItem(
-          FIRST_NOTICE_STORAGE_KEY,
-          new Date().toISOString(),
-        );
-      }
-    } catch {
-      // 저장소를 못 쓰면 시각을 남기지 않는다
-    }
+  recordFirstNotice();
+  const params = { format, units };
+  track({ name: "notice_generate", params });
+  if (hasRecentNextMonthStart()) {
+    track({ name: "next_month_notice_generate", params });
   }
-  track({ name: "notice_generate", params: { format, units } });
 }
