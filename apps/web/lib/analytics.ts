@@ -136,7 +136,8 @@ export function subscribeConsent(onChange: () => void): () => void {
 }
 
 // setConsent 가 부를 때마다 방금 정한 값을 listener 에 넘긴다. 돌려준 함수로 해제한다
-// 같은 탭 setConsent 는 'this_tab' 으로 부른다. 다른 탭 동의(other_tab)는 TASK-2 가 더한다
+// 같은 탭 setConsent 는 'this_tab' 으로 부른다. 다른 탭이 저장한 동의는 이 모듈을 처음 읽을 때 단
+// storage 리스너가 'other_tab' 으로 부른다
 export function onConsentChange(
   listener: (consent: Consent, origin: ConsentOrigin) => void,
 ): () => void {
@@ -144,6 +145,20 @@ export function onConsentChange(
   return () => {
     consentChangeListeners.delete(listener);
   };
+}
+
+// 다른 탭이 동의 값을 저장하면 이 탭의 동의 변경 구독자에게 알린다. 저장소에는 다시 쓰지 않는다.
+// 동의면 구독자가 이벤트를 보내기 전에 gtag 를 먼저 싣는다. 값이 지워졌거나 모르는 값이면 알리지 않는다
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key !== CONSENT_STORAGE_KEY) return;
+    if (event.newValue !== "granted" && event.newValue !== "denied") return;
+    const consent: Consent = event.newValue;
+    if (consent === "granted") loadGtag();
+    consentChangeListeners.forEach((listener) =>
+      listener(consent, "other_tab"),
+    );
+  });
 }
 
 function measurementId(): string | undefined {
