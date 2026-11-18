@@ -86,19 +86,10 @@ test("TC-multi-unit-utility-splitter-i6-007 다른 탭에서 동의하면 열려
   await expect
     .poll(() => eventParams(tracker, "pricing_view", tabA))
     .toEqual([{ source: "page" }]);
-  expect(
-    await tabA.evaluate(() => {
-      const active = document.activeElement;
-      return (
-        active !== null &&
-        active.tagName === "H1" &&
-        active === document.querySelector("h1")
-      );
-    }),
-  ).toBe(true);
+  await expect(tabA.locator("h1").first()).toBeFocused();
   await expect(byKey(tabA, K.preregEmail)).toHaveValue(TAB_A_EMAIL);
   await expect(byKey(tabA, K.planSelected)).toHaveCount(0);
-  expect(granted.tagRequestsA()).toBeGreaterThanOrEqual(1);
+  await expect.poll(() => granted.tagRequestsA()).toBeGreaterThanOrEqual(1);
 
   await tabA.waitForTimeout(2000);
   await clickVisible(byKey(tabA, K.preregEmail));

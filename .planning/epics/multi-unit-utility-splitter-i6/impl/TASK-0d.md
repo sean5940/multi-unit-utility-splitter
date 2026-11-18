@@ -23,7 +23,7 @@ superseded-by: null
 - 만드는 것: 6차 인수 시험 8개(vitest 2개, Playwright 6개)와 공용 도우미 `apps/web/e2e/support/app.ts` 의 이번 에픽 Key 묶음 `K6`·세션 표지 키·준비 도우미 7개. 앱 코드·시험 설정·1~5차 시험은 건드리지 않는다.
 - 지금 판정할 것: task V·테스트 계획과 다르게 간 결정은 없다. 아래 셋은 테스트 계획 문장을 시험으로 옮기며 고른 꼴이다.
   - TC-001 「101호 카드의 화면 위치(`boundingBox().y`)가 입구가 나타나기 전 값과 같다」 는 문서 기준 위치(`getBoundingClientRect().top + scrollY`)로 견준다. 102호 복사 버튼을 누를 때 Playwright 가 그 버튼을 화면 안으로 스크롤하면 뷰포트 기준 `y` 는 입구와 상관없이 달라지기 때문이다. 본문이 밀렸는지라는 계획의 뜻은 그대로다.
-  - TC-001 「창 안 글 전체에 UX-i2-01 3절 한도 창 머리 문구가 없다」 는 그 문구 원문이 brief·context 사본에 없다. 2차 한도 창 머리 문구가 담는 무료 한도 표현 「4호실」(제품 설명·`llms.txt` 의 「무료로 4호실까지」)이 창 안에 없다는 꼴로 쓴다. 이력 창 제목·설명 원문에는 「4호실」 이 없다.
+  - TC-001 「창 안 글 전체에 UX-i2-01 3절 한도 창 머리 문구가 없다」 는 그 문구 원문이 brief·context 사본에 없다. 2차 인수 시험 TC-i2-005(`e2e/acceptance/i2-settlement.spec.ts` 66행)가 한도 창에서 보는 머리 문구 「5번째 호실부터는 구독으로 계산합니다」 가 이력 창 안에 없다는 꼴로 쓴다(처음에는 「4호실」 로 썼다가 리뷰 지적으로 바꿨다. 「4호실」 은 한도 머리 문구에 없어 단언이 비어 있었다).
   - TC-008 의 한 번 부를 때 더해지는 노출 묶음은 순서와 상관없이 개수와 항목별 params 로 견준다. 계획은 「하나씩 더한다」 만 정하고 순서를 정하지 않았다.
 - 남은 위험: 이 task 는 구현 코드(`lib/**`·`components/**`·`app/**`)를 읽지 않았다(QA 규칙). 단 한도 창 머리 문구를 찾으려고 앱 디렉토리를 Grep 했을 때 결과 줄에 `limit-dialog.tsx` 의 한 줄이 함께 보였다. 그 줄의 문구를 시험에 옮기지 않았다.
 
@@ -81,6 +81,14 @@ superseded-by: null
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
 | 1 | V1 충족 · static·unit (래퍼 `GATE_VERIFY_RESULT=green checks=6`)<br>V2 충족 · integration (`emulators:exec … vitest run test/acceptance`: 25개 중 TC-i6-005·008 2개가 `AssertionError` 로 red, 1~5차 23개 green, 수집·import 오류 0)<br>V3 충족 · integration (`emulators:exec … playwright test` i6 세 파일: 6개 모두 `expect(locator)…` 또는 `expect(received)…` 실패로 red, webServer 기동 실패·action timeout 0. 첫 실패 자리: 001 `i6.02.history_door` 개수, 002 `i6.01.history_door` 개수, 003·006 `i6.02.history_door` 보임, 004 `history_door_view` poll, 007 `/pricing` 의 `i2.01.consent_accept` 보임)<br>V4 충족 · integration (`acceptance-vitest.json` 에 005·008, `acceptance-e2e.json` 에 001·002·003·004·006·007)<br>V5 충족 · integration (1~5차 Playwright 55 passed)<br>V6 충족 · integration (V2·V3 두 번째 실행의 TC 별 결과와 실패 자리가 첫 실행과 같다. `git status --short` 에 시험 산출물 없음)<br>V7 충족 · static (바뀐 경로가 `apps/web/e2e/`·`apps/web/test/acceptance/` 아래 여섯 파일뿐) | skip: graphify MCP 연결 끊김. 기존 도우미 export 는 바꾸지 않았다 | 해당 없음: 이 task 의 시험은 스텁 위에서 red 가 목표라 red 자체를 V2·V3 리포트로 확인했다 | - 테스트: apps/web/test/acceptance/i6-history-door.test.ts ← V2 — TC-i6-005<br>- 테스트: apps/web/test/acceptance/i6-pricing-consent.test.ts ← V2 — TC-i6-008<br>- 테스트: apps/web/e2e/acceptance/i6-history-door.spec.ts ← V3 — TC-i6-001·002<br>- 테스트: apps/web/e2e/acceptance/i6-history-door-events.spec.ts ← V3 — TC-i6-003·004·006<br>- 테스트: apps/web/e2e/acceptance/i6-pricing-consent.spec.ts ← V3 — TC-i6-007<br>- TC 하나에 테스트 하나, 이름 앞머리는 TC ID 긴 꼴 |
+
+### 리뷰 반영(커밋 d6d6f48 뒤)
+
+- 한도 창 머리 문구 부재 단언을 2차 TC-i2-005 가 보는 문구로 바꿨다.
+- 포커스 복귀(TC-001·002), 호실 칸 값(TC-001·002), 가격 화면 h1 포커스와 태그 요청 수(TC-007)를 한 번 읽는 단언에서 재시도하는 기대(`toBeFocused`·`toHaveValue`·`expect.poll`)로 바꿨다. 구현이 포커스·값을 effect 에서 늦게 바꿔도 맞으면 통과하게 하려는 것이다.
+- TC-001 의 `/notice` 직후 입구 0개 단언을 첫 카드가 보인 뒤로 옮겼고 「`/` 에 돌아가면」 을 `toHaveURL(/\/$/)` 로 좁혔다.
+- TC-002 창 안 Tab 순환 단언은 네이티브 `<dialog>` 의 Chromium 동작에 기댄다. 선례가 없어 구현 뒤 첫 green 실행에서 확인할 곳이다.
+- 반영 뒤 재실행: 게이트 래퍼 `GATE_VERIFY_RESULT=green checks=6`. Playwright i6 세 파일을 두 번 돌려 두 번 모두 6개가 같은 자리의 `expect` 실패로 red(001 `i6.02.history_door` 개수, 002 `i6.01.history_door` 개수, 003·006 `i6.02.history_door` 보임, 004 `history_door_view` poll, 007 `/pricing` 의 동의 띠 보임). vitest 두 파일과 1~5차 시험 파일·`app.ts` 는 반영에서 바뀌지 않아 앞 결과(V2·V5)가 그대로다.
 
 ## N. Notes
 

@@ -33,11 +33,13 @@ const HISTORY_DESC =
   "지난 달들의 정산 입력과 호실 금액을 다시 꺼내 볼 수 있습니다. 구독은 출시 예정이고, 지금은 결제하지 않습니다.";
 // 2차 사전 등록 완료 문장(UX-i2-03 3절)
 const PREREG_DONE_TEXT = "등록했습니다. 출시되면 이 이메일로 알려 드립니다.";
-// 2차 한도 창 머리 문구가 담는 무료 한도 표현. 이력 창에는 없어야 한다
-const LIMIT_HEAD_MARK = "4호실";
+// 2차 한도 창 머리 문구(UX-i2-01 3절, 2차 TC-i2-005 가 보는 글). 이력 창에는 없어야 한다
+const LIMIT_HEAD_TEXT = "5번째 호실부터는 구독으로 계산합니다";
 
 const BASE_AMOUNTS = ["20,000원", "30,000원", "40,000원"];
 const BASE_NAMES = BASE_INPUT.units.map((unit) => unit.name);
+// 「다음 달 정산 시작」 뒤 지난달 눈금(기준 입력의 이번 달 눈금)
+const NEXT_PREV = ["1100", "1150", "1200"];
 
 // 문서 기준 세로 위치(뷰포트 스크롤과 상관없이 요소가 밀렸는지 본다)
 async function documentTop(locator: Locator): Promise<number> {
@@ -59,13 +61,28 @@ async function tabUntil(page: Page, key: string, limit: number): Promise<void> {
   }
 }
 
-async function unitValues(page: Page, key: string): Promise<string[]> {
+// 호실 줄마다 그 Key 칸의 값이 호실 순서대로 expected 와 같은지 본다(재시도하는 기대)
+async function expectUnitValues(
+  page: Page,
+  key: string,
+  expected: readonly string[],
+): Promise<void> {
   const rows = byKey(page, K.unitRow);
-  const values: string[] = [];
-  for (let i = 0; i < (await rows.count()); i += 1) {
-    values.push(await byKey(rows.nth(i), key).inputValue());
+  await expect(rows).toHaveCount(expected.length);
+  for (const [index, value] of expected.entries()) {
+    await expect(byKey(rows.nth(index), key)).toHaveValue(value);
   }
-  return values;
+}
+
+// 포커스가 창 틀 안에 있는지
+async function focusInsideDialog(page: Page): Promise<boolean> {
+  return page.evaluate(
+    (key) =>
+      document
+        .querySelector(`[data-ux-key="${key}"]`)
+        ?.contains(document.activeElement) ?? false,
+    K.limitDialog,
+  );
 }
 
 test("TC-multi-unit-utility-splitter-i6-001 안내문을 만든 뒤에만 이력 입구가 나타나고 누르면 이력 머리 문구의 구독 안내 창이 뜨며 닫아도 호실·금액이 그대로다", async ({
@@ -84,10 +101,10 @@ test("TC-multi-unit-utility-splitter-i6-001 안내문을 만든 뒤에만 이력
   await expect(byKey(page, K6.door01)).toHaveCount(0);
 
   await goToNotice(page);
-  await expect(byKey(page, K6.door02)).toHaveCount(0);
   const cards = byKey(page, K.noticeCard);
   const firstCard = cards.nth(0);
   await expect(firstCard).toBeVisible();
+  await expect(byKey(page, K6.door02)).toHaveCount(0);
   const firstCardTop = await documentTop(firstCard);
 
   await copyNoticeCard(page, 0);
@@ -124,20 +141,20 @@ test("TC-multi-unit-utility-splitter-i6-001 안내문을 만든 뒤에만 이력
   await expect(byKey(dialog, K.limitPriceYearly)).toContainText("39,000원");
   await expect(byKey(dialog, K.limitStartMonthly)).toHaveCount(1);
   await expect(byKey(dialog, K.limitStartYearly)).toHaveCount(1);
-  await expect(dialog).not.toContainText(LIMIT_HEAD_MARK);
+  await expect(dialog).not.toContainText(LIMIT_HEAD_TEXT);
 
   await clickVisible(byKey(dialog, K.limitClose));
   await expect(byKey(page, K.limitDialog)).toHaveCount(0);
-  expect(await activeUxKey(page)).toBe(K6.door02);
+  await expect(door).toBeFocused();
   await expect(cards).toHaveCount(3);
   for (const [index, amount] of BASE_AMOUNTS.entries()) {
     await expect(cards.nth(index)).toContainText(amount);
   }
 
   await clickVisible(byKey(page, K.noticeBack));
-  await expect(page).not.toHaveURL(/\/notice$/);
+  await expect(page).toHaveURL(/\/$/);
   await expect(byKey(page, K.resultAmount)).toHaveText(BASE_AMOUNTS);
-  expect(await unitValues(page, K.unitName)).toEqual(BASE_NAMES);
+  await expectUnitValues(page, K.unitName, BASE_NAMES);
   await context.close();
 
   // 복사가 거절되면 입구가 나타나지 않는다
@@ -194,7 +211,7 @@ test("TC-multi-unit-utility-splitter-i6-002 다음 달 정산 시작 뒤 이력 
   await expect(door).toHaveCount(0);
 
   await clickVisible(byKey(page, K.nextMonth));
-  expect(await unitValues(page, K.unitPrev)).toEqual(["1100", "1150", "1200"]);
+  await expectUnitValues(page, K.unitPrev, NEXT_PREV);
   await expect(door).toHaveCount(1);
   await expect(door).toHaveText(DOOR_TEXT);
   await clickVisible(byKey(page, K.nextMonth));
@@ -214,22 +231,14 @@ test("TC-multi-unit-utility-splitter-i6-002 다음 달 정산 시작 뒤 이력 
 
   for (let i = 0; i < 10; i += 1) {
     await page.keyboard.press("Tab");
-    expect(
-      await page.evaluate(
-        (key) =>
-          document
-            .querySelector(`[data-ux-key="${key}"]`)
-            ?.contains(document.activeElement) ?? false,
-        K.limitDialog,
-      ),
-    ).toBe(true);
+    await expect.poll(() => focusInsideDialog(page)).toBe(true);
   }
 
   await page.keyboard.press("Escape");
   await expect(byKey(page, K.limitDialog)).toHaveCount(0);
-  expect(await activeUxKey(page)).toBe(K6.door01);
-  expect(await unitValues(page, K.unitPrev)).toEqual(["1100", "1150", "1200"]);
-  expect(await unitValues(page, K.unitCurr)).toEqual(["", "", ""]);
+  await expect(door).toBeFocused();
+  await expectUnitValues(page, K.unitPrev, NEXT_PREV);
+  await expectUnitValues(page, K.unitCurr, ["", "", ""]);
   await expect(byKey(page, K.billMonth)).toHaveValue("2026-12");
 
   await page.keyboard.press("Space");
