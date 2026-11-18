@@ -1,6 +1,11 @@
 "use client";
 
-import { forwardRef, useImperativeHandle, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import {
+  createMidmonthViewTracker,
+  onConsentChange,
+  type MidmonthViewTracker,
+} from "../lib/analytics";
 import { uxKeys } from "../lib/ux-keys";
 
 export const MIDMONTH_DOOR_LABEL = "달 중간 입주·퇴실 날짜 반영";
@@ -14,6 +19,46 @@ export const MidmonthDoor = forwardRef<
 >(function MidmonthDoor({ onOpen }, ref) {
   const innerRef = useRef<HTMLButtonElement>(null);
   useImperativeHandle(ref, () => innerRef.current as HTMLButtonElement);
+  const trackerRef = useRef<MidmonthViewTracker | null>(null);
+
+  // 입구가 처음 절반 이상 보였고 이 탭에서 동의했을 때 노출 이벤트를 방문당 한 번 보낸다.
+  // tracker 를 ref 에 두어 effect 를 풀고 다시 걸어도 이미 보낸 노출을 또 보내지 않는다.
+  // 다른 탭에서 한 동의와 거절에는 아무것도 하지 않는다
+  useEffect(() => {
+    trackerRef.current ??= createMidmonthViewTracker();
+    const tracker = trackerRef.current;
+    // 언마운트 뒤에 늦게 도착한 보임 콜백과 동의 알림은 무시한다. hydration 뒤 다시 마운트돼도 노출이 두 번 나가지 않게 하려는 것이다
+    let active = true;
+    const offConsent = onConsentChange((consent, origin) => {
+      if (active && origin === "this_tab" && consent === "granted") {
+        tracker.onConsentGranted();
+      }
+    });
+
+    let observer: IntersectionObserver | undefined;
+    if (typeof IntersectionObserver === "undefined") {
+      // 보임을 잴 수 없는 환경에서는 마운트하면 보인 것으로 친다
+      tracker.markVisible();
+    } else {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (!active) return;
+          if (entries.some((entry) => entry.intersectionRatio >= 0.5)) {
+            tracker.markVisible();
+            observer?.disconnect();
+          }
+        },
+        { threshold: 0.5 },
+      );
+      observer.observe(innerRef.current!);
+    }
+
+    return () => {
+      active = false;
+      offConsent();
+      observer?.disconnect();
+    };
+  }, []);
 
   // 두 span 사이 공백 글자가 없으면 버튼 글이 「반영구독」 으로 붙어 읽힌다
   return (
