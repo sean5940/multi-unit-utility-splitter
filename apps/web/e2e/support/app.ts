@@ -750,3 +750,121 @@ export function eventNames(tracker: AnalyticsTracker): string[] {
     )
     .map((entry) => String(entry[1]));
 }
+
+// 색 시험 도우미. 화면에서 읽은 값을 숫자로 풀어 돌려줄 뿐 단언하지 않는다.
+// 읽지 못한 값은 NaN 으로 흘려 보내 뒤 비교가 예외가 아니라 거짓으로 끝나게 한다.
+// 색을 글자로 적지 않으려고(ui_lint) 기대 색은 부르는 시험이 채널 배열로 둔다
+
+export type Rgb = [number, number, number];
+
+// 계산된 색 문자열에서 숫자만 뽑는다. 알파가 없으면 1 이다
+export function parseColor(text: string): { channels: Rgb; alpha: number } {
+  const [r, g, b, a] = (text.match(/[\d.]+/g) ?? []).map(Number);
+  return {
+    channels: [r ?? NaN, g ?? NaN, b ?? NaN],
+    alpha: a ?? 1,
+  };
+}
+
+// HSL 색상각(0~360)과 채도(0~1)
+export function hueAndSaturation(rgb: Rgb): {
+  hue: number;
+  saturation: number;
+} {
+  const [r, g, b] = rgb.map((channel) => channel / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  const lightness = (max + min) / 2;
+  if (Number.isNaN(delta)) return { hue: NaN, saturation: NaN };
+  if (delta === 0) return { hue: 0, saturation: 0 };
+  const saturation = delta / (1 - Math.abs(2 * lightness - 1));
+  let hue: number;
+  if (max === r) hue = ((g - b) / delta) % 6;
+  else if (max === g) hue = (b - r) / delta + 2;
+  else hue = (r - g) / delta + 4;
+  return { hue: (hue * 60 + 360) % 360, saturation };
+}
+
+// 옛 청록 범위는 색상각 116 이상 215 이하다. 채도가 0.10 미만이면 범위 밖으로 본다
+export function isOutsideOldTeal(rgb: Rgb): boolean {
+  const { hue, saturation } = hueAndSaturation(rgb);
+  return saturation < 0.1 || hue < 116 || hue > 215;
+}
+
+// 채널 셋 가운데 두 색이 가장 크게 다른 차이
+export function maxChannelDiff(a: Rgb, b: Rgb): number {
+  return Math.max(
+    Math.abs(a[0] - b[0]),
+    Math.abs(a[1] - b[1]),
+    Math.abs(a[2] - b[2]),
+  );
+}
+
+// WCAG 2 상대 휘도
+export function relativeLuminance(rgb: Rgb): number {
+  const [r, g, b] = rgb.map((channel) => {
+    const value = channel / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+// WCAG 2 대비(1~21)
+export function contrastRatio(a: Rgb, b: Rgb): number {
+  const first = relativeLuminance(a);
+  const second = relativeLuminance(b);
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+}
+
+// 요소에서 html 까지 올라가며 모은 바탕색 글자(chain)에서 놓인 면의 색을 고른다.
+// 알파가 1 인 첫 값, 없으면 body 값, body 도 투명하면 html 값이다
+export function surfaceFromChain(chain: string[]): Rgb {
+  if (chain.length === 0) return [NaN, NaN, NaN];
+  for (const text of chain) {
+    const color = parseColor(text);
+    if (color.alpha >= 1) return color.channels;
+  }
+  const body = parseColor(chain[chain.length - 2] ?? chain[chain.length - 1]);
+  if (body.alpha > 0) return body.channels;
+  return parseColor(chain[chain.length - 1]).channels;
+}
+
+// 첫 요소의 계산된 스타일 값을 이름별로 모은다. 요소가 없으면 빈 글자로 채워 던지지 않는다
+export async function readStyle(
+  locator: Locator,
+  props: string[],
+): Promise<Record<string, string>> {
+  const values = await locator.evaluateAll(
+    (elements, names) =>
+      names.map((name) => {
+        const element = elements[0];
+        if (!element) return "";
+        const style = getComputedStyle(element) as unknown as Record<
+          string,
+          unknown
+        >;
+        return String(style[name] ?? "");
+      }),
+    props,
+  );
+  return Object.fromEntries(props.map((name, index) => [name, values[index]]));
+}
+
+// 첫 요소가 놓인 면의 색. outer 를 주면 요소 자신은 빼고 부모부터 센다(칸의 바깥 면)
+export async function surfaceColorOf(
+  locator: Locator,
+  options: { outer?: boolean } = {},
+): Promise<Rgb> {
+  const chain = await locator.evaluateAll((elements, outer) => {
+    const first = elements[0];
+    const colors: string[] = [];
+    if (!first) return colors;
+    let node: Element | null = outer ? first.parentElement : first;
+    for (; node; node = node.parentElement) {
+      colors.push(getComputedStyle(node).backgroundColor);
+    }
+    return colors;
+  }, options.outer === true);
+  return surfaceFromChain(chain);
+}
