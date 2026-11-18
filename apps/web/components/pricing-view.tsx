@@ -10,6 +10,8 @@ import { PreregForm } from "./pricing/prereg-form";
 
 // 가격 화면에 들어온 순간 이벤트를 한 번 보낸다. 주소에 source=moveout 이 있으면
 // pricing_view(source=moveout)와 moveout_pricing_view 를, 없으면 pricing_view(source=page)만 보낸다.
+// 이 브라우저에서 다음 달 정산을 시작한 적이 있으면 pricing_view 바로 뒤에
+// next_month_pricing_view 를 같은 source 로 한 번 더 보낸다.
 // 동의 전·거절이면 track 이 버린다. 한도 창에서 넘어와도 주소로 바로 들어와도 같다.
 // useSearchParams 를 읽으므로 페이지의 Suspense 경계 안에서만 그린다
 export function PricingView(): JSX.Element {
