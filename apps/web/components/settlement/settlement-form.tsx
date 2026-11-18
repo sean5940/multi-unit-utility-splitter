@@ -11,9 +11,11 @@ import {
 } from "react";
 import {
   getConsent,
+  hasNextMonthStarted,
   maybeTrackCycleReturn,
   subscribeConsent,
   track,
+  trackNextMonthStart,
 } from "../../lib/analytics";
 import { currentMonth, formatThousands, formatWon } from "../../lib/format";
 import { consumeMoveoutReferral } from "../../lib/moveout-analytics";
@@ -21,17 +23,23 @@ import { MOVEOUT_PATH } from "../../lib/moveout-notice";
 import { isSettlementMonthMissing } from "../../lib/settlement-file";
 import {
   FREE_UNIT_LIMIT,
+  isAwaitingBillTotal,
   splitBill,
   type Method,
   type SettlementInput,
   type Utility,
 } from "../../lib/split";
 import {
+  clearPrevTotalHint,
   loadDraft,
+  loadPrevTotalHint,
   loadSettlement,
-  nextMonthInput,
+  prevTotalHintFor,
   saveDraft,
+  savePrevTotalHint,
   saveSettlement,
+  startNextMonth,
+  type PrevTotalHint,
 } from "../../lib/storage";
 import { uxKeys } from "../../lib/ux-keys";
 import { ConsentBanner } from "../consent-banner";
@@ -114,13 +122,17 @@ function emptyForm(hydrated: boolean): FormState {
 function initialState(hydrated: boolean): {
   form: FormState;
   hasSaved: boolean;
+  prevHint: PrevTotalHint | null;
 } {
-  if (!hydrated) return { form: emptyForm(false), hasSaved: false };
+  if (!hydrated) {
+    return { form: emptyForm(false), hasSaved: false, prevHint: null };
+  }
   const saved = loadSettlement();
   const stored = loadDraft() ?? saved;
   return {
     form: stored ? fromInput(stored) : emptyForm(true),
     hasSaved: saved !== null,
+    prevHint: loadPrevTotalHint(),
   };
 }
 
@@ -140,6 +152,8 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
   const [initial] = useState(() => initialState(hydrated));
   const [form, setForm] = useState<FormState>(initial.form);
   const [hasSaved, setHasSaved] = useState(initial.hasSaved);
+  // 지난달 총액 참고 문구. 정산 월이 표지의 달과 같을 때만 보인다
+  const [prevHint, setPrevHint] = useState(initial.prevHint);
   const limitDialogRef = useRef<HTMLDialogElement>(null);
   const unitAddRef = useRef<HTMLButtonElement>(null);
   const monthRef = useRef<HTMLInputElement>(null);
@@ -169,6 +183,17 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
   );
   const usageErrorId = `${id}-usage-error`;
   const monthErrorId = `${id}-month-error`;
+  const prevTotal = prevTotalHintFor(prevHint, currentInput.month);
+  const awaitingTotal = isAwaitingBillTotal(currentInput);
+  const prevTotalId = `${id}-prev-total`;
+  const totalWaitId = `${id}-total-wait`;
+  const billTotalDescribedBy =
+    [
+      prevTotal !== null ? prevTotalId : null,
+      awaitingTotal ? totalWaitId : null,
+    ]
+      .filter((value) => value !== null)
+      .join(" ") || undefined;
   // 빈 첫 화면에서는 동의 띠만 보이고, 띠를 닫거나 무엇이든 넣으면 하단 바가 보인다
   const consentDecided = consent === "granted" || consent === "denied";
   const showBar = hasAnyInput(form) || consentDecided;
@@ -181,14 +206,30 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
     if (splitBill(input).ok) saveSettlement(input);
   }, [hydrated, form]);
 
-  function startNextMonth() {
-    const saved = loadSettlement();
-    if (saved) setForm(fromInput(nextMonthInput(saved)));
+  // 지난달 총액이 있으면 다음 달 참고 문구로 남기고 비어 있으면 앞서 남은 문구를 지운다.
+  // 포커스는 옮기지 않는다
+  function handleStartNextMonth() {
     setMonthBlocked(false);
+    const saved = loadSettlement();
+    if (!saved) return;
+    const { input, prevTotal } = startNextMonth(saved);
+    setForm(fromInput(input));
+    if (prevTotal !== null) {
+      const hint = { month: input.month, total: prevTotal };
+      savePrevTotalHint(hint);
+      setPrevHint(hint);
+    } else {
+      clearPrevTotalHint();
+      setPrevHint(null);
+    }
+    trackNextMonthStart(prevTotal !== null ? "shown" : "none");
   }
 
-  // 파일 내용으로 입력을 덮어쓰고 바로 저장한다. changeUnit 을 거치지 않아 calc_start 로 세지 않는다
+  // 파일 내용으로 입력을 덮어쓰고 바로 저장한다. changeUnit 을 거치지 않아 calc_start 로 세지 않는다.
+  // 불러온 입력은 다음 달 정산이 아니므로 지난달 총액 문구를 지운다
   function importSettlement(input: SettlementInput) {
+    clearPrevTotalHint();
+    setPrevHint(null);
     setForm(fromInput(input));
     setMonthBlocked(false);
     saveDraft(input);
@@ -253,6 +294,12 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
       limitDialogRef.current?.showModal();
       track({ name: "unit_limit_hit", params: {} });
       track({ name: "pricing_view", params: { source: "dialog" } });
+      if (hasNextMonthStarted()) {
+        track({
+          name: "next_month_pricing_view",
+          params: { source: "dialog" },
+        });
+      }
       return;
     }
     const nextId = Math.max(...form.units.map((unit) => unit.id)) + 1;
@@ -269,7 +316,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
           <button
             type="button"
             data-ux-key={uxKeys.multiUnitUtilitySplitterI201NextMonth}
-            onClick={startNextMonth}
+            onClick={handleStartNextMonth}
             className="h-11 shrink-0 rounded-control border border-hairline bg-raised px-4 text-body font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-action"
           >
             다음 달 정산 시작
@@ -347,6 +394,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
             inputMode="numeric"
             autoComplete="off"
             value={formatThousands(form.billTotal)}
+            aria-describedby={billTotalDescribedBy}
             onChange={(event) =>
               update({
                 billTotal: sanitizeDigits(
@@ -357,6 +405,15 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
             }
             className={`${fieldClass} text-right tabular-nums`}
           />
+          {prevTotal !== null && (
+            <p
+              id={prevTotalId}
+              data-ux-key={uxKeys.multiUnitUtilitySplitterI501PrevTotalHint}
+              className="text-meta break-keep text-ink-muted tabular-nums"
+            >
+              {`지난달 총액 ${formatWon(prevTotal)}`}
+            </p>
+          )}
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor={`${id}-usage`} className={labelClass}>
@@ -409,20 +466,33 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
             무료로 4호실까지
           </span>
         </div>
-        <ul className="mt-3 divide-y divide-divider rounded-surface bg-raised">
-          {form.units.map((unit, index) => (
-            <UnitRow
-              key={unit.id}
-              index={index}
-              unit={unit}
-              canRemove={form.units.length > 1}
-              readingDecreased={decreasedUnits.has(index)}
-              result={result ? result.units[index] : null}
-              onChange={(field, value) => changeUnit(unit.id, field, value)}
-              onRemove={() => removeUnit(unit.id)}
-            />
-          ))}
-        </ul>
+        <div className="mt-3 rounded-surface bg-raised">
+          <ul className="divide-y divide-divider">
+            {form.units.map((unit, index) => (
+              <UnitRow
+                key={unit.id}
+                index={index}
+                unit={unit}
+                canRemove={form.units.length > 1}
+                readingDecreased={decreasedUnits.has(index)}
+                result={result ? result.units[index] : null}
+                onChange={(field, value) => changeUnit(unit.id, field, value)}
+                onRemove={() => removeUnit(unit.id)}
+              />
+            ))}
+          </ul>
+          {/* 기다리는 상태라 오류 색·아이콘을 쓰지 않는다 */}
+          {awaitingTotal && (
+            <p
+              id={totalWaitId}
+              role="status"
+              data-ux-key={uxKeys.multiUnitUtilitySplitterI501TotalWait}
+              className="border-t border-divider px-4 py-3 text-label break-keep text-ink-muted"
+            >
+              고지서 총액을 넣으면 호실 금액이 나옵니다.
+            </p>
+          )}
+        </div>
         <button
           type="button"
           ref={unitAddRef}
