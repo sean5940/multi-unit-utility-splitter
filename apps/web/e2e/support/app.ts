@@ -269,6 +269,77 @@ export function daysAgoIso(days: number): string {
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
 }
 
+// 5차 다음 달 정산 고리 화면 요소. 속성 이름은 Key 끝 이름을 camelCase 로 쓴 것이다
+export const K5 = {
+  prevTotalHint: uxKeys.multiUnitUtilitySplitterI501PrevTotalHint,
+  totalWait: uxKeys.multiUnitUtilitySplitterI501TotalWait,
+} as const;
+
+// 새 페이지에서 기준 입력을 계산해 저장소에 남긴 뒤 그 페이지를 닫는다(탭을 닫는 것과 같다).
+// 기다리는 것은 입력 Key 와 2차 결과 Key 뿐이다
+export async function saveBaseSettlement(
+  context: BrowserContext,
+): Promise<void> {
+  const page = await context.newPage();
+  await page.goto("/");
+  await enterBaseInput(page);
+  await expect(byKey(page, K.resultAmount)).toHaveCount(3);
+  await waitForSavedSettlement(page);
+  await page.close();
+}
+
+// 같은 컨텍스트의 새 페이지로 / 를 열어 「다음 달 정산 시작」 을 누르고 그 페이지를 돌려준다
+export async function openNextMonth(context: BrowserContext): Promise<Page> {
+  const page = await context.newPage();
+  await page.goto("/");
+  await clickVisible(byKey(page, K.nextMonth));
+  return page;
+}
+
+export interface PrintRecord {
+  // window.print 가 불린 횟수(이 페이지 로드 안)
+  calls: number;
+  // 부를 때마다 그 순간 dataLayer 에 있던 ['event', name, params] 항목
+  seenEvents: unknown[][][];
+}
+
+// window.print 를 호출 기록 함수로 바꾼다. 페이지를 새로 열 때마다 기록은 0 에서 시작한다
+export async function recordPrint(scope: BrowserContext | Page): Promise<void> {
+  await scope.addInitScript(() => {
+    const target = window as unknown as {
+      dataLayer?: unknown[];
+      __muusPrint: { calls: number; seenEvents: unknown[][][] };
+    };
+    target.__muusPrint = { calls: 0, seenEvents: [] };
+    window.print = () => {
+      const events = (target.dataLayer ?? [])
+        .map((item) =>
+          typeof item === "object" && item !== null && "length" in item
+            ? Array.from(item as ArrayLike<unknown>)
+            : item,
+        )
+        .filter(
+          (entry): entry is unknown[] =>
+            Array.isArray(entry) && entry[0] === "event",
+        );
+      target.__muusPrint.calls += 1;
+      target.__muusPrint.seenEvents.push(
+        JSON.parse(JSON.stringify(events)) as unknown[][],
+      );
+    };
+  });
+}
+
+export async function readPrintRecord(page: Page): Promise<PrintRecord> {
+  return page.evaluate(
+    () =>
+      (window as unknown as { __muusPrint?: PrintRecord }).__muusPrint ?? {
+        calls: 0,
+        seenEvents: [],
+      },
+  );
+}
+
 // 2차 기준 입력(BASE_INPUT)을 화면에 넣는다. 결과는 입력칸에 미리 쓰지 않는다
 export async function enterBaseInput(page: Page): Promise<void> {
   await ensureUnitRows(page, BASE_INPUT.units.length);
