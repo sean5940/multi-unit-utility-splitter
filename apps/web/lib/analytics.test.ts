@@ -132,7 +132,7 @@ describe("동의 값과 구독", () => {
     setConsent("denied");
 
     expect(listener).toHaveBeenCalledTimes(1);
-    expect(listener).toHaveBeenCalledWith("granted");
+    expect(listener).toHaveBeenCalledWith("granted", "this_tab");
   });
 });
 

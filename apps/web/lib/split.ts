@@ -152,3 +152,9 @@ export function splitBill(input: SettlementInput): SplitOutcome {
     },
   };
 }
+
+// ADR: input.billTotal === null && splitBill({ ...input, billTotal: 0 }).ok
+// 스텁: TASK-1 이 채운다
+export function isAwaitingBillTotal(_input: SettlementInput): boolean {
+  return false;
+}

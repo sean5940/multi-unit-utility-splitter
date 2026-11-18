@@ -2,6 +2,7 @@ import { FREE_UNIT_LIMIT, type SettlementInput } from "./split";
 
 export const SETTLEMENT_STORAGE_KEY = "muus.settlement.v1"; // localStorage, 완결된 정산
 export const DRAFT_STORAGE_KEY = "muus.draft.v1"; // sessionStorage, 완결 전 입력
+export const PREV_TOTAL_STORAGE_KEY = "muus.prev_total.v1"; // localStorage, JSON { month: 'YYYY-MM', total: number }
 
 function isCount(value: unknown): boolean {
   return value === null || typeof value === "number";
@@ -94,4 +95,47 @@ export function nextMonth(month: string): string {
   const next = Number(matched[2]) + 1;
   if (next > 12) return `${year + 1}-01`;
   return `${year}-${String(next).padStart(2, "0")}`;
+}
+
+export interface PrevTotalHint {
+  month: string; // 이 문구를 보일 정산 월(다음 달)
+  total: number; // 직전 정산 billTotal
+}
+
+export interface NextMonthStart {
+  input: SettlementInput;
+  prevTotal: number | null;
+}
+
+// ADR: input = { ...nextMonthInput(base), billTotal: null }, prevTotal = base.billTotal. 순수 함수
+// 스텁: TASK-1 이 채운다
+export function startNextMonth(base: SettlementInput): NextMonthStart {
+  return { input: base, prevTotal: null };
+}
+
+// ADR: 지난달 총액 참고 문구를 localStorage 에 저장한다
+// 스텁: TASK-1 이 채운다
+export function savePrevTotalHint(_hint: PrevTotalHint): void {
+  // 스텁: TASK-1 이 채운다
+}
+
+// ADR: 없거나 꼴이 틀리면 null
+// 스텁: TASK-1 이 채운다
+export function loadPrevTotalHint(): PrevTotalHint | null {
+  return null;
+}
+
+// ADR: 저장한 지난달 총액 참고 문구를 지운다
+// 스텁: TASK-1 이 채운다
+export function clearPrevTotalHint(): void {
+  // 스텁: TASK-1 이 채운다
+}
+
+// ADR: hint 가 있고 hint.month === month 면 hint.total, 아니면 null. 순수 함수
+// 스텁: TASK-1 이 채운다
+export function prevTotalHintFor(
+  _hint: PrevTotalHint | null,
+  _month: string,
+): number | null {
+  return null;
 }
