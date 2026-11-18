@@ -9,6 +9,7 @@ import type { Method, Utility } from "./split";
 export type Consent = "granted" | "denied";
 export type ConsentOrigin = "this_tab" | "other_tab";
 export const CONSENT_STORAGE_KEY = "muus.consent.v1";
+export type HistoryPlacement = "after_notice" | "next_month";
 
 export type AnalyticsEvent =
   | { name: "calc_start"; params: { utility: Utility; method: Method } }
@@ -17,7 +18,10 @@ export type AnalyticsEvent =
       params: { format: "sms" | "pdf"; units: number };
     }
   | { name: "unit_limit_hit"; params: Record<string, never> }
-  | { name: "pricing_view"; params: { source: "dialog" | "page" | "moveout" } }
+  | {
+      name: "pricing_view";
+      params: { source: "dialog" | "page" | "moveout" | "history" };
+    }
   | { name: "subscribe_intent_click"; params: { plan: "monthly" | "yearly" } }
   | {
       name: "preregister_submit";
@@ -73,14 +77,22 @@ export type AnalyticsEvent =
     } // notice_generate 와 같은 값
   | {
       name: "next_month_pricing_view";
-      params: { source: "dialog" | "page" | "moveout" };
-    }; // pricing_view 와 같은 값
+      params: { source: "dialog" | "page" | "moveout" | "history" };
+    } // pricing_view 와 같은 값
+  | { name: "history_door_view"; params: { placement: HistoryPlacement } }
+  | { name: "history_door_click"; params: { placement: HistoryPlacement } }
+  | {
+      name: "history_preregister_submit";
+      params: { plan: "monthly" | "yearly" | "none" };
+    }; // preregister_submit 과 같은 값
 
 export const FIRST_NOTICE_STORAGE_KEY = "muus.first_notice_at.v1"; // cycle_return 판단용 첫 안내문 시각(ISO)
 export const CYCLE_RETURN_SENT_STORAGE_KEY = "muus.cycle_return_sent.v1"; // cycle_return 을 이미 보냈다는 표지
 export const NEXT_MONTH_SESSION_KEY = "muus.next_month_start.v1"; // sessionStorage, next_month_start 를 보낸 시각(ISO)
 export const NEXT_MONTH_STARTED_KEY = "muus.next_month_started.v1"; // localStorage, next_month_start 를 보낸 시각(ISO)
 export const NEXT_MONTH_SESSION_TTL_MS = 30 * 60 * 1000;
+export const HISTORY_CLICK_SESSION_KEY = "muus.history_door_click.v1"; // sessionStorage, history_door_click 을 보낸 시각(ISO)
+export const HISTORY_CLICK_SESSION_TTL_MS = 30 * 60 * 1000;
 
 const DAY_MS = 86_400_000;
 const CYCLE_RETURN_MIN_DAYS = 20;
@@ -259,6 +271,20 @@ export function hasNextMonthStarted(): boolean {
   } catch {
     return false;
   }
+}
+
+// 이력 입구 노출. 본문은 TASK-1 이 채운다
+export function trackHistoryDoorView(_placement: HistoryPlacement): void {}
+
+// 이력 입구 클릭. 본문은 TASK-1 이 채운다
+export function trackHistoryDoorClick(
+  _placement: HistoryPlacement,
+  _now?: Date,
+): void {}
+
+// 이력 입구를 최근 30분 안에 눌렀는지. 본문은 TASK-1 이 채운다
+export function hasRecentHistoryDoorClick(_now?: Date): boolean {
+  return false;
 }
 
 // 동의했고 첫 안내문 시각이 비었을 때만 now 의 ISO 시각을 쓴다. 이미 있으면 그대로 둔다
