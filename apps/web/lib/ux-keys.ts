@@ -1,4 +1,4 @@
-// 화면 요소를 가리키는 UX Key. 2차 에픽 53개, 3차 에픽 38개, 4차 에픽 8개, 5차 에픽 2개, 이번 에픽 6개를 둔다.
+// 화면 요소를 가리키는 UX Key. 2차 에픽 53개, 3차 에픽 38개, 4차 에픽 8개, 5차 에픽 2개, 6차 에픽 6개, 이번 에픽 3개를 둔다.
 // 값은 brief 의 UXKEY 표에서 `uxkey:` 를 뗀 문자열이다.
 // 이름은 값에서 `ux.` 를 떼고 `.`·`_` 로 나눠 camelCase 로 잇는다.
 export const uxKeys = {
@@ -235,4 +235,12 @@ export const uxKeys = {
     "ux.multi_unit_utility_splitter_i6.02.history_title",
   multiUnitUtilitySplitterI602HistoryDesc:
     "ux.multi_unit_utility_splitter_i6.02.history_desc",
+
+  // UX-i7-01 정산 입력 달 중간 입구 (3)
+  multiUnitUtilitySplitterI701MidmonthDoor:
+    "ux.multi_unit_utility_splitter_i7.01.midmonth_door",
+  multiUnitUtilitySplitterI701MidmonthTitle:
+    "ux.multi_unit_utility_splitter_i7.01.midmonth_title",
+  multiUnitUtilitySplitterI701MidmonthDesc:
+    "ux.multi_unit_utility_splitter_i7.01.midmonth_desc",
 } as const satisfies { readonly [id: string]: string };

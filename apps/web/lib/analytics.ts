@@ -20,7 +20,9 @@ export type AnalyticsEvent =
   | { name: "unit_limit_hit"; params: Record<string, never> }
   | {
       name: "pricing_view";
-      params: { source: "dialog" | "page" | "moveout" | "history" };
+      params: {
+        source: "dialog" | "page" | "moveout" | "history" | "midmonth";
+      };
     }
   | { name: "subscribe_intent_click"; params: { plan: "monthly" | "yearly" } }
   | {
@@ -77,14 +79,22 @@ export type AnalyticsEvent =
     } // notice_generate 와 같은 값
   | {
       name: "next_month_pricing_view";
-      params: { source: "dialog" | "page" | "moveout" | "history" };
+      params: {
+        source: "dialog" | "page" | "moveout" | "history" | "midmonth";
+      };
     } // pricing_view 와 같은 값
   | { name: "history_door_view"; params: { placement: HistoryPlacement } }
   | { name: "history_door_click"; params: { placement: HistoryPlacement } }
   | {
       name: "history_preregister_submit";
       params: { plan: "monthly" | "yearly" | "none" };
-    }; // preregister_submit 과 같은 값
+    } // preregister_submit 과 같은 값
+  | { name: "midmonth_door_view"; params: Record<string, never> }
+  | { name: "midmonth_door_click"; params: Record<string, never> }
+  | {
+      name: "midmonth_preregister_submit";
+      params: { plan: "monthly" | "yearly" | "none" };
+    }; // 같은 순간 preregister_submit 과 같은 값
 
 export const FIRST_NOTICE_STORAGE_KEY = "muus.first_notice_at.v1"; // cycle_return 판단용 첫 안내문 시각(ISO)
 export const CYCLE_RETURN_SENT_STORAGE_KEY = "muus.cycle_return_sent.v1"; // cycle_return 을 이미 보냈다는 표지
@@ -93,6 +103,8 @@ export const NEXT_MONTH_STARTED_KEY = "muus.next_month_started.v1"; // localStor
 export const NEXT_MONTH_SESSION_TTL_MS = 30 * 60 * 1000;
 export const HISTORY_CLICK_SESSION_KEY = "muus.history_door_click.v1"; // sessionStorage, history_door_click 을 보낸 시각(ISO)
 export const HISTORY_CLICK_SESSION_TTL_MS = 30 * 60 * 1000;
+export const MIDMONTH_CLICK_SESSION_KEY = "muus.midmonth_door_click.v1"; // sessionStorage, midmonth_door_click 을 보낸 시각(ISO)
+export const MIDMONTH_CLICK_SESSION_TTL_MS = 30 * 60 * 1000;
 
 const DAY_MS = 86_400_000;
 const CYCLE_RETURN_MIN_DAYS = 20;
@@ -309,6 +321,29 @@ export function hasRecentHistoryDoorClick(now: Date = new Date()): boolean {
   } catch {
     return false;
   }
+}
+
+export interface MidmonthViewTracker {
+  markVisible(): void; // 입구가 처음 절반 이상 보였다
+  onConsentGranted(): void; // 같은 탭 동의 순간
+  readonly sent: boolean; // 이 방문에서 보냈는가
+}
+
+// 스텁: 아직 아무것도 보내지 않는다. 노출 규칙은 달 중간 입구 구현 task 가 채운다
+export function createMidmonthViewTracker(): MidmonthViewTracker {
+  return {
+    markVisible() {},
+    onConsentGranted() {},
+    sent: false,
+  };
+}
+
+// 스텁: 아직 이벤트도 세션 표지도 쓰지 않는다
+export function trackMidmonthDoorClick(_now?: Date): void {}
+
+// 스텁: 늘 false 다
+export function hasRecentMidmonthDoorClick(_now?: Date): boolean {
+  return false;
 }
 
 // 동의했고 첫 안내문 시각이 비었을 때만 now 의 ISO 시각을 쓴다. 이미 있으면 그대로 둔다
