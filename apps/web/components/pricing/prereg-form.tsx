@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type FormEvent, type JSX } from "react";
-import { track } from "../../lib/analytics";
+import { hasRecentHistoryDoorClick, track } from "../../lib/analytics";
 import type { Plan, PricingSource } from "../../lib/plan";
 import { isValidEmail, submitPreregistration } from "../../lib/preregister";
 import { uxKeys } from "../../lib/ux-keys";
@@ -46,6 +46,12 @@ export function PreregForm({
       setPhase("done");
       const eventPlan = plan ?? "none";
       track({ name: "preregister_submit", params: { plan: eventPlan } });
+      if (hasRecentHistoryDoorClick()) {
+        track({
+          name: "history_preregister_submit",
+          params: { plan: eventPlan },
+        });
+      }
       if (source === "moveout") {
         track({
           name: "moveout_preregister_submit",
