@@ -16,6 +16,7 @@ import {
   subscribeConsent,
   track,
   trackHistoryDoorClick,
+  trackMidmonthDoorClick,
   trackNextMonthStart,
 } from "../../lib/analytics";
 import { currentMonth, formatThousands, formatWon } from "../../lib/format";
@@ -45,6 +46,7 @@ import {
 import { uxKeys } from "../../lib/ux-keys";
 import { ConsentBanner } from "../consent-banner";
 import { HistoryDoor } from "../history-door";
+import { MidmonthDoor } from "../midmonth-door";
 import { SettlementFileBar } from "../settlement-file-bar";
 import { SubscribeDialog, type SubscribeVariant } from "../subscribe-dialog";
 import { BottomBar } from "./bottom-bar";
@@ -162,6 +164,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
   const [historyDoorShown, setHistoryDoorShown] = useState(false);
   const doorRef = useRef<HTMLButtonElement>(null);
   const unitAddRef = useRef<HTMLButtonElement>(null);
+  const midmonthDoorRef = useRef<HTMLButtonElement>(null);
   const monthRef = useRef<HTMLInputElement>(null);
   // 정산 월이 빈 채 내보내기를 눌러 막혔는지. 올바른 달이 들어오면 끈다
   const [monthBlocked, setMonthBlocked] = useState(false);
@@ -319,6 +322,12 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
   function openHistory() {
     trackHistoryDoorClick("next_month");
     setDialog({ kind: "history", screen: "01" });
+  }
+
+  // 누를 때마다 클릭 이벤트를 보내고 달 중간 머리 문구로 구독 안내 창을 연다
+  function openMidmonth() {
+    trackMidmonthDoorClick();
+    setDialog({ kind: "midmonth" });
   }
 
   return (
@@ -536,6 +545,9 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
       <p className="mt-6 text-label text-ink-muted">
         사설 계량기 눈금으로 나눈 참고 금액입니다.
       </p>
+      <div className="mt-6">
+        <MidmonthDoor ref={midmonthDoorRef} onOpen={openMidmonth} />
+      </div>
       <p className="mt-2 text-body break-keep text-ink-muted">
         달 중간에 나가는 호실이 있으면{" "}
         <Link
@@ -569,7 +581,13 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
       {dialog && (
         <SubscribeDialog
           variant={dialog}
-          returnFocusRef={dialog.kind === "limit" ? unitAddRef : doorRef}
+          returnFocusRef={
+            {
+              limit: unitAddRef,
+              history: doorRef,
+              midmonth: midmonthDoorRef,
+            }[dialog.kind]
+          }
           onClose={() => setDialog(null)}
         />
       )}
