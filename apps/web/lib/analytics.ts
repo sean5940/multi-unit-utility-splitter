@@ -7,6 +7,7 @@ import type {
 import type { Method, Utility } from "./split";
 
 export type Consent = "granted" | "denied";
+export type ConsentOrigin = "this_tab" | "other_tab";
 export const CONSENT_STORAGE_KEY = "muus.consent.v1";
 
 export type AnalyticsEvent =
@@ -64,10 +65,22 @@ export type AnalyticsEvent =
         day_rule?: DayRule;
       };
     } // moveout_notice_copy 와 같은 값
-  | { name: "moveout_calc_pricing_view"; params: Record<string, never> };
+  | { name: "moveout_calc_pricing_view"; params: Record<string, never> }
+  | { name: "next_month_start"; params: { prev_total_hint: "shown" | "none" } }
+  | {
+      name: "next_month_notice_generate";
+      params: { format: "sms" | "pdf"; units: number };
+    } // notice_generate 와 같은 값
+  | {
+      name: "next_month_pricing_view";
+      params: { source: "dialog" | "page" | "moveout" };
+    }; // pricing_view 와 같은 값
 
 export const FIRST_NOTICE_STORAGE_KEY = "muus.first_notice_at.v1"; // cycle_return 판단용 첫 안내문 시각(ISO)
 export const CYCLE_RETURN_SENT_STORAGE_KEY = "muus.cycle_return_sent.v1"; // cycle_return 을 이미 보냈다는 표지
+export const NEXT_MONTH_SESSION_KEY = "muus.next_month_start.v1"; // sessionStorage, next_month_start 를 보낸 시각(ISO)
+export const NEXT_MONTH_STARTED_KEY = "muus.next_month_started.v1"; // localStorage, next_month_start 를 보낸 시각(ISO)
+export const NEXT_MONTH_SESSION_TTL_MS = 30 * 60 * 1000;
 
 const DAY_MS = 86_400_000;
 const CYCLE_RETURN_MIN_DAYS = 20;
@@ -81,7 +94,9 @@ declare global {
 }
 
 const consentListeners = new Set<() => void>();
-const consentChangeListeners = new Set<(consent: Consent) => void>();
+const consentChangeListeners = new Set<
+  (consent: Consent, origin: ConsentOrigin) => void
+>();
 
 // 저장소에 쓰지 못한 방문에서 고른 값이다. 이 값이 없으면 동의 띠가 닫히지 않는다
 let unsavedConsent: Consent | null = null;
@@ -104,7 +119,7 @@ export function setConsent(consent: Consent): void {
   }
   loadGtag();
   consentListeners.forEach((listener) => listener());
-  consentChangeListeners.forEach((listener) => listener(consent));
+  consentChangeListeners.forEach((listener) => listener(consent, "this_tab"));
 }
 
 // useSyncExternalStore 용. 같은 탭의 setConsent 와 다른 탭의 storage 이벤트를 모두 알린다
@@ -121,13 +136,29 @@ export function subscribeConsent(onChange: () => void): () => void {
 }
 
 // setConsent 가 부를 때마다 방금 정한 값을 listener 에 넘긴다. 돌려준 함수로 해제한다
+// 같은 탭 setConsent 는 'this_tab' 으로 부른다. 다른 탭이 저장한 동의는 이 모듈을 처음 읽을 때 단
+// storage 리스너가 'other_tab' 으로 부른다
 export function onConsentChange(
-  listener: (consent: Consent) => void,
+  listener: (consent: Consent, origin: ConsentOrigin) => void,
 ): () => void {
   consentChangeListeners.add(listener);
   return () => {
     consentChangeListeners.delete(listener);
   };
+}
+
+// 다른 탭이 동의 값을 저장하면 이 탭의 동의 변경 구독자에게 알린다. 저장소에는 다시 쓰지 않는다.
+// 동의면 구독자가 이벤트를 보내기 전에 gtag 를 먼저 싣는다. 값이 지워졌거나 모르는 값이면 알리지 않는다
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key !== CONSENT_STORAGE_KEY) return;
+    if (event.newValue !== "granted" && event.newValue !== "denied") return;
+    const consent: Consent = event.newValue;
+    if (consent === "granted") loadGtag();
+    consentChangeListeners.forEach((listener) =>
+      listener(consent, "other_tab"),
+    );
+  });
 }
 
 function measurementId(): string | undefined {
@@ -181,5 +212,63 @@ export function maybeTrackCycleReturn(now: Date = new Date()): void {
     localStorage.setItem(CYCLE_RETURN_SENT_STORAGE_KEY, now.toISOString());
   } catch {
     // 저장소를 못 읽으면 보내지 않는다
+  }
+}
+
+// 실제로 보낼 수 있을 때(동의 + 측정 ID)만 next_month_start 를 보내고 두 표지를 쓴다.
+// 이벤트 없이 표지만 남으면 다음 달 지표의 분모와 분자가 어긋난다. 금액·눈금·호실 이름은 싣지 않는다
+export function trackNextMonthStart(
+  prevTotalHint: "shown" | "none",
+  now: Date = new Date(),
+): void {
+  if (!canTrack()) return;
+  track({
+    name: "next_month_start",
+    params: { prev_total_hint: prevTotalHint },
+  });
+  const startedAt = now.toISOString();
+  try {
+    sessionStorage.setItem(NEXT_MONTH_SESSION_KEY, startedAt);
+  } catch {
+    // 세션 표지를 못 써도 장기 표지는 쓴다
+  }
+  try {
+    localStorage.setItem(NEXT_MONTH_STARTED_KEY, startedAt);
+  } catch {
+    // 장기 표지를 못 써도 세션 표지는 남는다
+  }
+}
+
+// 세션 표지가 있고 30분 안이면 true. 지우지 않는다
+export function hasRecentNextMonthStart(now: Date = new Date()): boolean {
+  try {
+    const raw = sessionStorage.getItem(NEXT_MONTH_SESSION_KEY);
+    if (raw === null) return false;
+    const startedAt = Date.parse(raw);
+    if (Number.isNaN(startedAt)) return false;
+    return now.getTime() - startedAt <= NEXT_MONTH_SESSION_TTL_MS;
+  } catch {
+    return false;
+  }
+}
+
+// localStorage 표지가 있으면 true
+export function hasNextMonthStarted(): boolean {
+  try {
+    return localStorage.getItem(NEXT_MONTH_STARTED_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+// 동의했고 첫 안내문 시각이 비었을 때만 now 의 ISO 시각을 쓴다. 이미 있으면 그대로 둔다
+export function recordFirstNotice(now: Date = new Date()): void {
+  if (getConsent() !== "granted") return;
+  try {
+    if (localStorage.getItem(FIRST_NOTICE_STORAGE_KEY) === null) {
+      localStorage.setItem(FIRST_NOTICE_STORAGE_KEY, now.toISOString());
+    }
+  } catch {
+    // 저장소를 못 쓰면 시각을 남기지 않는다
   }
 }

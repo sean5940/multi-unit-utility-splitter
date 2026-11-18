@@ -170,6 +170,8 @@ export function MoveoutCalculator({ pageUrl }: { pageUrl: string | null }) {
   const viewSentRef = useRef(false);
   const sentSpansRef = useRef(new Set<MoveoutSpan>());
   const twoMonthSentRef = useRef(false);
+  const inputRef = useRef(input);
+  const skipInputRef = useRef<MoveoutInput | null>(null);
   const consent = useSyncExternalStore(
     subscribeConsent,
     getConsent,
@@ -222,9 +224,28 @@ export function MoveoutCalculator({ pageUrl }: { pageUrl: string | null }) {
     });
   }, []);
 
+  // 매 커밋 뒤 최신 입력을 담는다. 동의 알림이 오는 사이에는 렌더가 끼지 않아 지금 화면의 입력이다
+  useEffect(() => {
+    inputRef.current = input;
+  }, [input]);
+
+  // 다른 탭에서 동의한 순간의 입력으로는 계산 완료를 따라잡지 않는다. 동의 전에 한 계산은 분석에 쓰지 않는다.
+  // 결과(outcome)는 칸을 떠나기만 해도 새로 만들어져서 값을 고칠 때만 바뀌는 입력 객체로 비교한다
+  useEffect(
+    () =>
+      onConsentChange((value, origin) => {
+        if (value === "granted" && origin === "other_tab") {
+          skipInputRef.current = inputRef.current;
+        }
+      }),
+    [],
+  );
+
   // 퇴실 몫이 나오면 한 달·두 달마다 처음 한 번씩 센다. 동의 전에 나왔으면 동의하는 순간의 결과로 한 번 보낸다
+  // 다른 탭 동의로 건너뛴 입력은 span 도 기록하지 않는다. 값을 고쳐 새 결과가 나오면 그때 보낸다
   useEffect(() => {
     if (!granted || !outcome.ok) return;
+    if (input === skipInputRef.current) return;
     const span = moveoutSpan(outcome.result);
     if (sentSpansRef.current.has(span)) return;
     sentSpansRef.current.add(span);

@@ -152,3 +152,10 @@ export function splitBill(input: SettlementInput): SplitOutcome {
     },
   };
 }
+
+// 총액 칸만 비었고 나머지는 다 온전한 입력인지 본다.
+// splitBill 은 총액 0 을 incomplete 로 돌려 0 으로는 나머지 입력이 온전한지 알 수 없다.
+// 그래서 양수 하나를 넣어 총액 말고는 문제가 없는지만 본다
+export function isAwaitingBillTotal(input: SettlementInput): boolean {
+  return input.billTotal === null && splitBill({ ...input, billTotal: 1 }).ok;
+}

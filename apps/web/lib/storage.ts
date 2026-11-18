@@ -2,6 +2,7 @@ import { FREE_UNIT_LIMIT, type SettlementInput } from "./split";
 
 export const SETTLEMENT_STORAGE_KEY = "muus.settlement.v1"; // localStorage, 완결된 정산
 export const DRAFT_STORAGE_KEY = "muus.draft.v1"; // sessionStorage, 완결 전 입력
+export const PREV_TOTAL_STORAGE_KEY = "muus.prev_total.v1"; // localStorage, JSON { month: 'YYYY-MM', total: number }
 
 function isCount(value: unknown): boolean {
   return value === null || typeof value === "number";
@@ -94,4 +95,67 @@ export function nextMonth(month: string): string {
   const next = Number(matched[2]) + 1;
   if (next > 12) return `${year + 1}-01`;
   return `${year}-${String(next).padStart(2, "0")}`;
+}
+
+export interface PrevTotalHint {
+  month: string; // 이 문구를 보일 정산 월(다음 달)
+  total: number; // 직전 정산 billTotal
+}
+
+export interface NextMonthStart {
+  input: SettlementInput;
+  prevTotal: number | null;
+}
+
+// ADR: input = { ...nextMonthInput(base), billTotal: null }, prevTotal = base.billTotal. 순수 함수
+export function startNextMonth(base: SettlementInput): NextMonthStart {
+  return {
+    input: { ...nextMonthInput(base), billTotal: null },
+    prevTotal: base.billTotal,
+  };
+}
+
+// 지난달 총액 참고 문구를 localStorage 에 저장한다. 저장소를 못 쓰면 건너뛴다
+export function savePrevTotalHint(hint: PrevTotalHint): void {
+  try {
+    localStorage.setItem(
+      PREV_TOTAL_STORAGE_KEY,
+      JSON.stringify({ month: hint.month, total: hint.total }),
+    );
+  } catch {
+    // 저장하지 못해도 이번 화면에서는 상태로 보인다
+  }
+}
+
+// 없거나 꼴이 틀리거나 읽기를 거부하면 null
+export function loadPrevTotalHint(): PrevTotalHint | null {
+  try {
+    const raw = localStorage.getItem(PREV_TOTAL_STORAGE_KEY);
+    if (raw === null) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null) return null;
+    const { month, total } = parsed as Record<string, unknown>;
+    if (typeof month !== "string") return null;
+    if (typeof total !== "number" || !Number.isFinite(total)) return null;
+    return { month, total };
+  } catch {
+    return null;
+  }
+}
+
+// 저장한 지난달 총액 참고 문구를 지운다
+export function clearPrevTotalHint(): void {
+  try {
+    localStorage.removeItem(PREV_TOTAL_STORAGE_KEY);
+  } catch {
+    // 지우지 못해도 계산은 계속된다
+  }
+}
+
+// hint 가 있고 hint.month === month 면 hint.total, 아니면 null. 순수 함수
+export function prevTotalHintFor(
+  hint: PrevTotalHint | null,
+  month: string,
+): number | null {
+  return hint !== null && hint.month === month ? hint.total : null;
 }

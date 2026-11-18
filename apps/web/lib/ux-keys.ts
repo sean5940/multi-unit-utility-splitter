@@ -1,4 +1,4 @@
-// 화면 요소를 가리키는 UX Key. 2차 에픽 53개, 3차 에픽 38개, 이번 에픽 8개를 둔다.
+// 화면 요소를 가리키는 UX Key. 2차 에픽 53개, 3차 에픽 38개, 4차 에픽 8개, 이번 에픽 2개를 둔다.
 // 값은 brief 의 UXKEY 표에서 `uxkey:` 를 뗀 문자열이다.
 // 이름은 값에서 `ux.` 를 떼고 `.`·`_` 로 나눠 camelCase 로 잇는다.
 export const uxKeys = {
@@ -213,4 +213,10 @@ export const uxKeys = {
   // UX-i4-02 정산 입력 정산 월 막힘 (1)
   multiUnitUtilitySplitterI402MonthError:
     "ux.multi_unit_utility_splitter_i4.02.month_error",
+
+  // UX-i5-01 정산 입력 다음 달 정산 고리 (2)
+  multiUnitUtilitySplitterI501PrevTotalHint:
+    "ux.multi_unit_utility_splitter_i5.01.prev_total_hint",
+  multiUnitUtilitySplitterI501TotalWait:
+    "ux.multi_unit_utility_splitter_i5.01.total_wait",
 } as const satisfies { readonly [id: string]: string };
