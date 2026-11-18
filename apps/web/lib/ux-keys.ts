@@ -1,4 +1,4 @@
-// 화면 요소를 가리키는 UX Key. 2차 에픽 53개, 3차 에픽 38개, 4차 에픽 8개, 이번 에픽 2개를 둔다.
+// 화면 요소를 가리키는 UX Key. 2차 에픽 53개, 3차 에픽 38개, 4차 에픽 8개, 5차 에픽 2개, 이번 에픽 6개를 둔다.
 // 값은 brief 의 UXKEY 표에서 `uxkey:` 를 뗀 문자열이다.
 // 이름은 값에서 `ux.` 를 떼고 `.`·`_` 로 나눠 camelCase 로 잇는다.
 export const uxKeys = {
@@ -219,4 +219,20 @@ export const uxKeys = {
     "ux.multi_unit_utility_splitter_i5.01.prev_total_hint",
   multiUnitUtilitySplitterI501TotalWait:
     "ux.multi_unit_utility_splitter_i5.01.total_wait",
+
+  // UX-i6-01 정산 입력 이력 입구 (3)
+  multiUnitUtilitySplitterI601HistoryDoor:
+    "ux.multi_unit_utility_splitter_i6.01.history_door",
+  multiUnitUtilitySplitterI601HistoryTitle:
+    "ux.multi_unit_utility_splitter_i6.01.history_title",
+  multiUnitUtilitySplitterI601HistoryDesc:
+    "ux.multi_unit_utility_splitter_i6.01.history_desc",
+
+  // UX-i6-02 세입자 안내문 이력 입구 (3)
+  multiUnitUtilitySplitterI602HistoryDoor:
+    "ux.multi_unit_utility_splitter_i6.02.history_door",
+  multiUnitUtilitySplitterI602HistoryTitle:
+    "ux.multi_unit_utility_splitter_i6.02.history_title",
+  multiUnitUtilitySplitterI602HistoryDesc:
+    "ux.multi_unit_utility_splitter_i6.02.history_desc",
 } as const satisfies { readonly [id: string]: string };

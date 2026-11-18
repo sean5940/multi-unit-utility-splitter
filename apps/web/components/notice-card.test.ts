@@ -48,6 +48,19 @@ function byKey(key: string): HTMLElement | null {
   return container.querySelector<HTMLElement>(`[data-ux-key="${key}"]`);
 }
 
+// 같은 카드를 안내문 생성 알림 콜백과 함께 다시 그린다
+function renderWithOnGenerated(onGenerated: () => void): void {
+  act(() => {
+    root.render(
+      createElement(
+        "ul",
+        null,
+        createElement(NoticeCard, { text: TEXT, unitCount: 3, onGenerated }),
+      ),
+    );
+  });
+}
+
 // 「문자 복사」 를 누르고 복사 결과 문구가 그려질 때까지 기다린다
 async function pressCopy(): Promise<void> {
   await act(async () => {
@@ -86,4 +99,35 @@ test("복사에 실패한 뒤 다시 눌러 성공하면 실패 알림과 글 �
   expect(
     byKey(uxKeys.multiUnitUtilitySplitterI202NoticeCopied)?.textContent,
   ).toBe("복사했습니다");
+});
+
+test("복사에 성공하면 안내문 생성 알림 콜백이 한 번 불린다", async () => {
+  vi.mocked(copyText).mockResolvedValue(true);
+  const onGenerated = vi.fn();
+  renderWithOnGenerated(onGenerated);
+
+  await pressCopy();
+
+  expect(onGenerated).toHaveBeenCalledTimes(1);
+});
+
+test("복사에 실패하면 안내문 생성 알림 콜백이 불리지 않는다", async () => {
+  vi.mocked(copyText).mockResolvedValue(false);
+  const onGenerated = vi.fn();
+  renderWithOnGenerated(onGenerated);
+
+  await pressCopy();
+
+  expect(onGenerated).not.toHaveBeenCalled();
+});
+
+test("복사에 실패한 뒤 다시 눌러 성공하면 안내문 생성 알림 콜백이 그때 한 번 불린다", async () => {
+  vi.mocked(copyText).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  const onGenerated = vi.fn();
+  renderWithOnGenerated(onGenerated);
+  await pressCopy();
+
+  await pressCopy();
+
+  expect(onGenerated).toHaveBeenCalledTimes(1);
 });

@@ -340,6 +340,72 @@ export async function readPrintRecord(page: Page): Promise<PrintRecord> {
   );
 }
 
+// 6차 이력 입구·이력 안내 창 요소. 속성 이름은 화면 번호와 Key 끝 이름을 camelCase 로 쓴 것이다
+export const K6 = {
+  door01: uxKeys.multiUnitUtilitySplitterI601HistoryDoor,
+  title01: uxKeys.multiUnitUtilitySplitterI601HistoryTitle,
+  desc01: uxKeys.multiUnitUtilitySplitterI601HistoryDesc,
+  door02: uxKeys.multiUnitUtilitySplitterI602HistoryDoor,
+  title02: uxKeys.multiUnitUtilitySplitterI602HistoryTitle,
+  desc02: uxKeys.multiUnitUtilitySplitterI602HistoryDesc,
+} as const;
+
+// 이력 입구를 누른 시각을 담는 세션 표지(ADR-0006 6절). 구현 상수를 가져오지 않고 원문 글자를 둔다
+export const HISTORY_CLICK_SESSION_KEY = "muus.history_door_click.v1";
+
+// 6차 이력 입구 시험의 준비 도우미. 기다리는 요소는 입력 Key 와 2차 결과 Key 뿐이고
+// 입구·창 머리 문구·이벤트·세션 표지는 단언하지도 기다리지도 않는다(테스트 계획 1절)
+
+// / 에서 기준 입력을 계산한다(동의 처리는 부르는 쪽이 먼저 한다)
+export async function computeBaseInput(page: Page): Promise<void> {
+  await enterBaseInput(page);
+  await expect(byKey(page, K.resultAmount)).toHaveCount(3);
+}
+
+// 계산한 페이지가 저장을 마치면 닫고 같은 컨텍스트의 새 페이지로 / 를 열어
+// 「다음 달 정산 시작」 을 누른 페이지를 돌려준다(테스트 계획 1절)
+export async function closeAndOpenNextMonth(
+  context: BrowserContext,
+  page: Page,
+): Promise<Page> {
+  await waitForSavedSettlement(page);
+  await page.close();
+  return openNextMonth(context);
+}
+
+// 계산한 화면에서 「안내문 만들기」 로 /notice 에 간다
+export async function goToNotice(page: Page): Promise<void> {
+  await clickVisible(byKey(page, K.noticeOpen));
+  await expect(page).toHaveURL(/\/notice$/);
+}
+
+// 호실 순서(0: 101호, 1: 102호, 2: 201호)의 안내문 카드에서 「문자 복사」 를 누른다
+export async function copyNoticeCard(page: Page, index: number): Promise<void> {
+  await clickVisible(byKey(byKey(page, K.noticeCard).nth(index), K.noticeCopy));
+}
+
+// 구독 안내 창 틀(2차 한도 창과 같은 부품)
+export function subscribeDialog(page: Page): Locator {
+  return page.getByRole("dialog").and(byKey(page, K.limitDialog));
+}
+
+// 지금 포커스가 있는 요소의 data-ux-key(없으면 null)
+export async function activeUxKey(page: Page): Promise<string | null> {
+  return page.evaluate(
+    () => document.activeElement?.getAttribute("data-ux-key") ?? null,
+  );
+}
+
+// 세션 표지(이력 입구를 누른 시각)를 읽는다
+export async function readHistoryClickMarker(
+  page: Page,
+): Promise<string | null> {
+  return page.evaluate(
+    (key) => sessionStorage.getItem(key),
+    HISTORY_CLICK_SESSION_KEY,
+  );
+}
+
 // 2차 기준 입력(BASE_INPUT)을 화면에 넣는다. 결과는 입력칸에 미리 쓰지 않는다
 export async function enterBaseInput(page: Page): Promise<void> {
   await ensureUnitRows(page, BASE_INPUT.units.length);

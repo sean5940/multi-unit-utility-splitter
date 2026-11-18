@@ -199,3 +199,33 @@ test("총액이 빈 채 저장된 정산에서 「다음 달 정산 시작」 �
   expect(byKey(uxKeys.multiUnitUtilitySplitterI501PrevTotalHint)).toBeNull();
   expect(localStorage.getItem(PREV_TOTAL_STORAGE_KEY)).toBeNull();
 });
+
+function historyDoors(): HTMLElement[] {
+  return Array.from(
+    container.querySelectorAll<HTMLElement>(
+      `[data-ux-key="${uxKeys.multiUnitUtilitySplitterI601HistoryDoor}"]`,
+    ),
+  );
+}
+
+test("저장된 정산이 있는 화면을 막 열면 이력 입구가 없고 「다음 달 정산 시작」 을 누르면 「월별 정산 이력 구독·출시 예정」 입구 하나가 보인다", () => {
+  saveSettlement(NOVEMBER);
+  renderForm();
+  expect(historyDoors()).toHaveLength(0);
+
+  pressNextMonth();
+
+  const doors = historyDoors();
+  expect(doors).toHaveLength(1);
+  expect(doors[0].textContent).toBe("월별 정산 이력 구독·출시 예정");
+});
+
+test("「다음 달 정산 시작」 을 두 번 누르면 이력 입구는 하나만 보인다", () => {
+  saveSettlement(NOVEMBER);
+  renderForm();
+  pressNextMonth();
+
+  pressNextMonth();
+
+  expect(historyDoors()).toHaveLength(1);
+});
