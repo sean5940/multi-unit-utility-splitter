@@ -15,6 +15,7 @@ import {
   maybeTrackCycleReturn,
   subscribeConsent,
   track,
+  trackHistoryDoorClick,
   trackNextMonthStart,
 } from "../../lib/analytics";
 import { currentMonth, formatThousands, formatWon } from "../../lib/format";
@@ -43,7 +44,9 @@ import {
 } from "../../lib/storage";
 import { uxKeys } from "../../lib/ux-keys";
 import { ConsentBanner } from "../consent-banner";
+import { HistoryDoor } from "../history-door";
 import { SettlementFileBar } from "../settlement-file-bar";
+import { SubscribeDialog, type SubscribeVariant } from "../subscribe-dialog";
 import { BottomBar } from "./bottom-bar";
 import { BottomDock } from "./bottom-dock";
 import {
@@ -54,7 +57,6 @@ import {
   toInput,
   type FormState,
 } from "./form-state";
-import { LimitDialog } from "./limit-dialog";
 import {
   errorBorderClass,
   FieldError,
@@ -154,7 +156,11 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
   const [hasSaved, setHasSaved] = useState(initial.hasSaved);
   // 지난달 총액 참고 문구. 정산 월이 표지의 달과 같을 때만 보인다
   const [prevHint, setPrevHint] = useState(initial.prevHint);
-  const limitDialogRef = useRef<HTMLDialogElement>(null);
+  // 열린 구독 안내 창. null 이면 창을 그리지 않는다
+  const [dialog, setDialog] = useState<SubscribeVariant | null>(null);
+  // 이 방문에서 「다음 달 정산 시작」 을 누른 뒤에만 이력 입구를 보인다. 저장하지 않는다
+  const [historyDoorShown, setHistoryDoorShown] = useState(false);
+  const doorRef = useRef<HTMLButtonElement>(null);
   const unitAddRef = useRef<HTMLButtonElement>(null);
   const monthRef = useRef<HTMLInputElement>(null);
   // 정산 월이 빈 채 내보내기를 눌러 막혔는지. 올바른 달이 들어오면 끈다
@@ -212,6 +218,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
     setMonthBlocked(false);
     const saved = loadSettlement();
     if (!saved) return;
+    setHistoryDoorShown(true);
     const { input, prevTotal } = startNextMonth(saved);
     setForm(fromInput(input));
     if (prevTotal !== null) {
@@ -291,7 +298,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
   // 무료 한도(4호실)에서는 호실을 늘리지 않고 한도 창을 연다
   function addUnit() {
     if (form.units.length >= FREE_UNIT_LIMIT) {
-      limitDialogRef.current?.showModal();
+      setDialog({ kind: "limit" });
       track({ name: "unit_limit_hit", params: {} });
       track({ name: "pricing_view", params: { source: "dialog" } });
       if (hasNextMonthStarted()) {
@@ -306,6 +313,12 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
     update({
       units: [...form.units, { id: nextId, name: "", prev: "", curr: "" }],
     });
+  }
+
+  // 누를 때마다 클릭 이벤트를 보내고 이력 머리 문구로 구독 안내 창을 연다
+  function openHistory() {
+    trackHistoryDoorClick("next_month");
+    setDialog({ kind: "history", screen: "01" });
   }
 
   return (
@@ -536,6 +549,16 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
 
       <BottomDock>
         <ConsentBanner />
+        {historyDoorShown && (
+          <div className="px-4 pt-3">
+            <HistoryDoor
+              placement="next_month"
+              uxKey={uxKeys.multiUnitUtilitySplitterI601HistoryDoor}
+              buttonRef={doorRef}
+              onOpen={openHistory}
+            />
+          </div>
+        )}
         {showBar && (
           <BottomBar
             total={result ? result.total : null}
@@ -543,10 +566,13 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
           />
         )}
       </BottomDock>
-      <LimitDialog
-        dialogRef={limitDialogRef}
-        onClose={() => unitAddRef.current?.focus()}
-      />
+      {dialog && (
+        <SubscribeDialog
+          variant={dialog}
+          returnFocusRef={dialog.kind === "limit" ? unitAddRef : doorRef}
+          onClose={() => setDialog(null)}
+        />
+      )}
     </>
   );
 }
