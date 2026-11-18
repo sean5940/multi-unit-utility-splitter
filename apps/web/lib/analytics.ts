@@ -7,6 +7,7 @@ import type {
 import type { Method, Utility } from "./split";
 
 export type Consent = "granted" | "denied";
+export type ConsentOrigin = "this_tab" | "other_tab";
 export const CONSENT_STORAGE_KEY = "muus.consent.v1";
 
 export type AnalyticsEvent =
@@ -64,10 +65,22 @@ export type AnalyticsEvent =
         day_rule?: DayRule;
       };
     } // moveout_notice_copy 와 같은 값
-  | { name: "moveout_calc_pricing_view"; params: Record<string, never> };
+  | { name: "moveout_calc_pricing_view"; params: Record<string, never> }
+  | { name: "next_month_start"; params: { prev_total_hint: "shown" | "none" } }
+  | {
+      name: "next_month_notice_generate";
+      params: { format: "sms" | "pdf"; units: number };
+    } // notice_generate 와 같은 값
+  | {
+      name: "next_month_pricing_view";
+      params: { source: "dialog" | "page" | "moveout" };
+    }; // pricing_view 와 같은 값
 
 export const FIRST_NOTICE_STORAGE_KEY = "muus.first_notice_at.v1"; // cycle_return 판단용 첫 안내문 시각(ISO)
 export const CYCLE_RETURN_SENT_STORAGE_KEY = "muus.cycle_return_sent.v1"; // cycle_return 을 이미 보냈다는 표지
+export const NEXT_MONTH_SESSION_KEY = "muus.next_month_start.v1"; // sessionStorage, next_month_start 를 보낸 시각(ISO)
+export const NEXT_MONTH_STARTED_KEY = "muus.next_month_started.v1"; // localStorage, next_month_start 를 보낸 시각(ISO)
+export const NEXT_MONTH_SESSION_TTL_MS = 30 * 60 * 1000;
 
 const DAY_MS = 86_400_000;
 const CYCLE_RETURN_MIN_DAYS = 20;
@@ -81,7 +94,9 @@ declare global {
 }
 
 const consentListeners = new Set<() => void>();
-const consentChangeListeners = new Set<(consent: Consent) => void>();
+const consentChangeListeners = new Set<
+  (consent: Consent, origin: ConsentOrigin) => void
+>();
 
 // 저장소에 쓰지 못한 방문에서 고른 값이다. 이 값이 없으면 동의 띠가 닫히지 않는다
 let unsavedConsent: Consent | null = null;
@@ -104,7 +119,7 @@ export function setConsent(consent: Consent): void {
   }
   loadGtag();
   consentListeners.forEach((listener) => listener());
-  consentChangeListeners.forEach((listener) => listener(consent));
+  consentChangeListeners.forEach((listener) => listener(consent, "this_tab"));
 }
 
 // useSyncExternalStore 용. 같은 탭의 setConsent 와 다른 탭의 storage 이벤트를 모두 알린다
@@ -121,8 +136,9 @@ export function subscribeConsent(onChange: () => void): () => void {
 }
 
 // setConsent 가 부를 때마다 방금 정한 값을 listener 에 넘긴다. 돌려준 함수로 해제한다
+// 같은 탭 setConsent 는 'this_tab' 으로 부른다. 다른 탭 동의(other_tab)는 TASK-2 가 더한다
 export function onConsentChange(
-  listener: (consent: Consent) => void,
+  listener: (consent: Consent, origin: ConsentOrigin) => void,
 ): () => void {
   consentChangeListeners.add(listener);
   return () => {
@@ -182,4 +198,31 @@ export function maybeTrackCycleReturn(now: Date = new Date()): void {
   } catch {
     // 저장소를 못 읽으면 보내지 않는다
   }
+}
+
+// ADR: 동의 granted 일 때만 track(next_month_start) 와 두 표지 쓰기. 아니면 아무것도 하지 않는다
+// 스텁: TASK-1 이 채운다
+export function trackNextMonthStart(
+  _prevTotalHint: "shown" | "none",
+  _now?: Date,
+): void {
+  // 스텁: TASK-1 이 채운다
+}
+
+// ADR: 세션 표지가 있고 30분 안이면 true. 지우지 않는다
+// 스텁: TASK-1 이 채운다
+export function hasRecentNextMonthStart(_now?: Date): boolean {
+  return false;
+}
+
+// ADR: localStorage 표지가 있으면 true
+// 스텁: TASK-1 이 채운다
+export function hasNextMonthStarted(): boolean {
+  return false;
+}
+
+// ADR: getConsent() === 'granted' 이고 FIRST_NOTICE_STORAGE_KEY 가 비었을 때만 now 의 ISO 시각을 쓴다. 이미 있으면 그대로
+// 스텁: TASK-1 이 채운다
+export function recordFirstNotice(_now?: Date): void {
+  // 스텁: TASK-1 이 채운다
 }
