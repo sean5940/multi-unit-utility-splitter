@@ -43,3 +43,9 @@ export function PricingView(): JSX.Element {
     </>
   );
 }
+
+// 가격 화면 노출 묶음. 본문은 TASK-2 가 채운다
+export function sendPricingPageView(
+  _source: "page" | "moveout",
+  _now?: Date,
+): void {}
