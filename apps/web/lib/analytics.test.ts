@@ -4,11 +4,14 @@ import {
   CONSENT_STORAGE_KEY,
   CYCLE_RETURN_SENT_STORAGE_KEY,
   FIRST_NOTICE_STORAGE_KEY,
+  HISTORY_CLICK_SESSION_KEY,
+  HISTORY_CLICK_SESSION_TTL_MS,
   NEXT_MONTH_SESSION_KEY,
   NEXT_MONTH_SESSION_TTL_MS,
   NEXT_MONTH_STARTED_KEY,
   getConsent,
   hasNextMonthStarted,
+  hasRecentHistoryDoorClick,
   hasRecentNextMonthStart,
   maybeTrackCycleReturn,
   onConsentChange,
@@ -16,6 +19,8 @@ import {
   setConsent,
   subscribeConsent,
   track,
+  trackHistoryDoorClick,
+  trackHistoryDoorView,
   trackNextMonthStart,
 } from "./analytics";
 
@@ -431,6 +436,158 @@ describe("다음 달 정산 시작 표지 쓰기", () => {
     } finally {
       vi.restoreAllMocks();
     }
+  });
+});
+
+describe("이력 입구 이벤트와 표지", () => {
+  const CLICKED_AT = new Date("2026-11-18T09:00:00.000Z");
+
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+
+  test("동의했으면 입구 노출 이벤트가 자리 값과 함께 한 줄 쌓인다", () => {
+    setConsent("granted");
+
+    trackHistoryDoorView("after_notice");
+
+    expect(sentEvents()).toEqual([
+      ["event", "history_door_view", { placement: "after_notice" }],
+    ]);
+  });
+
+  test.each([
+    ["동의 전에는", () => {}],
+    ["거절한 뒤에는", () => setConsent("denied")],
+  ])("%s 입구를 보여도 dataLayer 를 만지지 않는다", (_title, prepare) => {
+    const touched = watchDataLayer();
+    prepare();
+
+    trackHistoryDoorView("next_month");
+
+    expect(touched.count).toBe(0);
+  });
+
+  test("동의했으면 입구를 누를 때 클릭과 이력 가격 조회 이벤트가 나가고 표지에 누른 시각이 남는다", () => {
+    setConsent("granted");
+
+    trackHistoryDoorClick("next_month", CLICKED_AT);
+
+    expect(sentEvents()).toEqual([
+      ["event", "history_door_click", { placement: "next_month" }],
+      ["event", "pricing_view", { source: "history" }],
+    ]);
+    expect(sessionStorage.getItem(HISTORY_CLICK_SESSION_KEY)).toBe(
+      CLICKED_AT.toISOString(),
+    );
+  });
+
+  test("입구를 두 번 누르면 이벤트가 두 번씩 나가고 표지는 뒤에 누른 시각이 된다", () => {
+    setConsent("granted");
+    const secondClickAt = new Date(CLICKED_AT.getTime() + 60_000);
+
+    trackHistoryDoorClick("after_notice", CLICKED_AT);
+    trackHistoryDoorClick("after_notice", secondClickAt);
+
+    expect(
+      sentEvents().filter((call) => call[1] === "history_door_click"),
+    ).toHaveLength(2);
+    expect(
+      sentEvents().filter((call) => call[1] === "pricing_view"),
+    ).toHaveLength(2);
+    expect(sessionStorage.getItem(HISTORY_CLICK_SESSION_KEY)).toBe(
+      secondClickAt.toISOString(),
+    );
+  });
+
+  test("다음 달 정산을 시작한 표지가 있으면 입구를 누를 때 다음 달 가격 조회 이벤트도 나간다", () => {
+    localStorage.setItem(NEXT_MONTH_STARTED_KEY, CLICKED_AT.toISOString());
+    setConsent("granted");
+
+    trackHistoryDoorClick("next_month", CLICKED_AT);
+
+    expect(sentEvents()).toEqual([
+      ["event", "history_door_click", { placement: "next_month" }],
+      ["event", "pricing_view", { source: "history" }],
+      ["event", "next_month_pricing_view", { source: "history" }],
+    ]);
+  });
+
+  test.each([
+    ["동의 전에는", () => {}],
+    ["거절한 뒤에는", () => setConsent("denied")],
+    [
+      "측정 ID 가 비어 있으면 동의해도",
+      () => {
+        vi.stubEnv("NEXT_PUBLIC_GA4_MEASUREMENT_ID", "");
+        setConsent("granted");
+      },
+    ],
+  ])("%s 입구를 눌러도 이벤트도 표지도 남기지 않는다", (_title, prepare) => {
+    const touched = watchDataLayer();
+    prepare();
+
+    trackHistoryDoorClick("next_month", CLICKED_AT);
+
+    expect(touched.count).toBe(0);
+    expect(sessionStorage.getItem(HISTORY_CLICK_SESSION_KEY)).toBeNull();
+  });
+
+  test("저장소가 쓰기를 거부해도 입구 클릭은 던지지 않고 이벤트는 나간다", () => {
+    setConsent("granted");
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("쓰기 거부", "SecurityError");
+    });
+
+    try {
+      expect(() =>
+        trackHistoryDoorClick("after_notice", CLICKED_AT),
+      ).not.toThrow();
+      expect(sentEvents()).toEqual([
+        ["event", "history_door_click", { placement: "after_notice" }],
+        ["event", "pricing_view", { source: "history" }],
+      ]);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  test("저장소가 읽기를 거부하면 입구를 최근에 눌렀는지 던지지 않고 false 다", () => {
+    sessionStorage.setItem(HISTORY_CLICK_SESSION_KEY, CLICKED_AT.toISOString());
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("읽기 거부", "SecurityError");
+    });
+
+    try {
+      expect(hasRecentHistoryDoorClick(CLICKED_AT)).toBe(false);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  test("입구를 누른 지 정확히 30분이 지났으면 아직 30분 안이다", () => {
+    sessionStorage.setItem(HISTORY_CLICK_SESSION_KEY, CLICKED_AT.toISOString());
+
+    const now = new Date(CLICKED_AT.getTime() + HISTORY_CLICK_SESSION_TTL_MS);
+
+    expect(hasRecentHistoryDoorClick(now)).toBe(true);
+  });
+
+  test("입구를 누른 지 30분에서 1밀리초가 더 지났으면 30분 안이 아니다", () => {
+    sessionStorage.setItem(HISTORY_CLICK_SESSION_KEY, CLICKED_AT.toISOString());
+
+    const now = new Date(
+      CLICKED_AT.getTime() + HISTORY_CLICK_SESSION_TTL_MS + 1,
+    );
+
+    expect(hasRecentHistoryDoorClick(now)).toBe(false);
+  });
+
+  test("표지가 없거나 시각 글자가 아니면 입구를 최근에 누른 것이 아니다", () => {
+    expect(hasRecentHistoryDoorClick(CLICKED_AT)).toBe(false);
+
+    sessionStorage.setItem(HISTORY_CLICK_SESSION_KEY, "방금");
+    expect(hasRecentHistoryDoorClick(CLICKED_AT)).toBe(false);
   });
 });
 

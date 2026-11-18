@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { trackHistoryDoorClick } from "../../lib/analytics";
 import { buildNoticeText } from "../../lib/notice";
 import { printNotices } from "../../lib/print";
 import { splitBill } from "../../lib/split";
 import { loadSettlement } from "../../lib/storage";
 import { uxKeys } from "../../lib/ux-keys";
+import { HistoryDoor } from "../history-door";
 import { NoticeCard } from "../notice-card";
 import { BottomDock } from "../settlement/bottom-dock";
+import { SubscribeDialog } from "../subscribe-dialog";
 
 function noopSubscribe(): () => void {
   return () => {};
@@ -32,6 +35,10 @@ function NoticeContent() {
     const outcome = splitBill(input);
     return outcome.ok ? { input, result: outcome.result } : null;
   });
+  // 이 방문에서 안내문을 처음 만든 순간(문자 복사 성공, PDF 인쇄)부터 이력 입구를 보인다. 저장하지 않는다
+  const [historyDoorShown, setHistoryDoorShown] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const doorRef = useRef<HTMLButtonElement>(null);
 
   if (notice === null) {
     return (
@@ -76,16 +83,33 @@ function NoticeContent() {
             key={index}
             text={buildNoticeText(input, result, index)}
             unitCount={result.units.length}
+            onGenerated={() => setHistoryDoorShown(true)}
           />
         ))}
       </ul>
       <div className="print:hidden">
         <BottomDock>
+          {historyDoorShown && (
+            <div className="px-4 pt-3">
+              <HistoryDoor
+                placement="after_notice"
+                uxKey={uxKeys.multiUnitUtilitySplitterI602HistoryDoor}
+                buttonRef={doorRef}
+                onOpen={() => {
+                  trackHistoryDoorClick("after_notice");
+                  setHistoryOpen(true);
+                }}
+              />
+            </div>
+          )}
           <div className="px-4 py-3">
             <button
               type="button"
               data-ux-key={uxKeys.multiUnitUtilitySplitterI202NoticePrint}
-              onClick={() => printNotices(result.units.length)}
+              onClick={() => {
+                setHistoryDoorShown(true);
+                printNotices(result.units.length);
+              }}
               className="h-13 w-full rounded-control bg-action text-body font-bold text-on-action outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 focus-visible:ring-offset-raised"
             >
               PDF 인쇄
@@ -93,6 +117,13 @@ function NoticeContent() {
           </div>
         </BottomDock>
       </div>
+      {historyOpen && (
+        <SubscribeDialog
+          variant={{ kind: "history", screen: "02" }}
+          returnFocusRef={doorRef}
+          onClose={() => setHistoryOpen(false)}
+        />
+      )}
     </>
   );
 }

@@ -273,18 +273,42 @@ export function hasNextMonthStarted(): boolean {
   }
 }
 
-// 이력 입구 노출. 본문은 TASK-1 이 채운다
-export function trackHistoryDoorView(_placement: HistoryPlacement): void {}
+// 이력 입구 노출. 동의 granted·측정 ID 일 때만 보낸다. 동의가 나중에 정해져도 따라잡지 않는다
+export function trackHistoryDoorView(placement: HistoryPlacement): void {
+  if (!canTrack()) return;
+  track({ name: "history_door_view", params: { placement } });
+}
 
-// 이력 입구 클릭. 본문은 TASK-1 이 채운다
+// 이력 입구 클릭. 누를 때마다 클릭·pricing_view{history}(5차 표지가 있으면 next_month_pricing_view 도)를 보내고
+// 실제로 보낸 순간에만 세션 표지를 쓴다. 저장소를 못 쓰면 표지만 건너뛴다
 export function trackHistoryDoorClick(
-  _placement: HistoryPlacement,
-  _now?: Date,
-): void {}
+  placement: HistoryPlacement,
+  now: Date = new Date(),
+): void {
+  if (!canTrack()) return;
+  track({ name: "history_door_click", params: { placement } });
+  track({ name: "pricing_view", params: { source: "history" } });
+  if (hasNextMonthStarted()) {
+    track({ name: "next_month_pricing_view", params: { source: "history" } });
+  }
+  try {
+    sessionStorage.setItem(HISTORY_CLICK_SESSION_KEY, now.toISOString());
+  } catch {
+    // 표지를 못 써도 이벤트는 이미 보냈다
+  }
+}
 
-// 이력 입구를 최근 30분 안에 눌렀는지. 본문은 TASK-1 이 채운다
-export function hasRecentHistoryDoorClick(_now?: Date): boolean {
-  return false;
+// 세션 표지가 있고 30분(경계 포함) 안이면 true. 지우지 않는다
+export function hasRecentHistoryDoorClick(now: Date = new Date()): boolean {
+  try {
+    const raw = sessionStorage.getItem(HISTORY_CLICK_SESSION_KEY);
+    if (raw === null) return false;
+    const clickedAt = Date.parse(raw);
+    if (Number.isNaN(clickedAt)) return false;
+    return now.getTime() - clickedAt <= HISTORY_CLICK_SESSION_TTL_MS;
+  } catch {
+    return false;
+  }
 }
 
 // 동의했고 첫 안내문 시각이 비었을 때만 now 의 ISO 시각을 쓴다. 이미 있으면 그대로 둔다

@@ -8,13 +8,18 @@ import { uxKeys } from "../lib/ux-keys";
 export interface NoticeCardProps {
   text: string;
   unitCount: number;
+  onGenerated?: () => void;
 }
 
 const COPIED_VISIBLE_MS = 3000;
 
 // 호실 한 장. 인쇄하면 카드마다 쪽을 넘긴다.
 // 본문 줄은 buildNoticeText 순서를 따른다: 첫 줄은 제목, 끝에서 둘째 줄은 부담액, 마지막 줄은 참고 금액 문장
-export function NoticeCard({ text, unitCount }: NoticeCardProps): JSX.Element {
+export function NoticeCard({
+  text,
+  unitCount,
+  onGenerated,
+}: NoticeCardProps): JSX.Element {
   const lines = text.split("\n");
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
     "idle",
@@ -43,6 +48,7 @@ export function NoticeCard({ text, unitCount }: NoticeCardProps): JSX.Element {
     const ok = await copyText(text);
     if (ok) {
       trackNoticeGenerate("sms", unitCount);
+      onGenerated?.();
       setCopyState("copied");
       setSuccesses((count) => count + 1);
     } else {

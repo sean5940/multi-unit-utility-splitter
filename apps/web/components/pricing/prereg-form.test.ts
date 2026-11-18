@@ -2,6 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { HISTORY_CLICK_SESSION_KEY, setConsent } from "../../lib/analytics";
 import { submitPreregistration } from "../../lib/preregister";
 import { uxKeys } from "../../lib/ux-keys";
 import { PreregForm } from "./prereg-form";
@@ -32,7 +33,26 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   vi.mocked(submitPreregistration).mockReset();
+  vi.unstubAllEnvs();
+  localStorage.clear();
+  sessionStorage.clear();
+  Reflect.deleteProperty(window, "dataLayer");
+  Reflect.deleteProperty(window, "gtag");
+  document.head.innerHTML = "";
 });
+
+// 분석 이벤트를 실제 전송 함수로 받는다. 동의한 방문에서 dataLayer 에 쌓인 이벤트를 [이름, params] 로 돌려준다
+function enableAnalytics(): void {
+  vi.stubEnv("NEXT_PUBLIC_GA4_MEASUREMENT_ID", "G-TEST123");
+  setConsent("granted");
+}
+
+function sentEvents(): unknown[][] {
+  return (window.dataLayer ?? [])
+    .map((entry) => Array.from(entry as ArrayLike<unknown>))
+    .filter((call) => call[0] === "event")
+    .map((call) => [call[1], call[2]]);
+}
 
 function byKey(key: string): HTMLElement | null {
   return container.querySelector<HTMLElement>(`[data-ux-key="${key}"]`);
@@ -113,4 +133,28 @@ test("저장에 실패한 뒤 다시 신청해 저장되면 저장 실패 알림
   expect(
     byKey(uxKeys.multiUnitUtilitySplitterI203PreregDone)?.textContent,
   ).toBe("등록했습니다. 출시되면 이 이메일로 알려 드립니다.");
+});
+
+test("이력 입구를 최근에 누른 방문에서 사전 등록이 저장되면 일반 등록 이벤트 다음에 이력 사전 등록 이벤트가 같은 요금제로 나간다", async () => {
+  enableAnalytics();
+  sessionStorage.setItem(HISTORY_CLICK_SESSION_KEY, new Date().toISOString());
+  vi.mocked(submitPreregistration).mockResolvedValue({ ok: true });
+  typeEmail("owner@example.com");
+
+  await pressSubmit();
+
+  expect(sentEvents()).toEqual([
+    ["preregister_submit", { plan: "monthly" }],
+    ["history_preregister_submit", { plan: "monthly" }],
+  ]);
+});
+
+test("이력 입구를 누른 적이 없는 방문에서 사전 등록이 저장되면 이력 사전 등록 이벤트는 나가지 않는다", async () => {
+  enableAnalytics();
+  vi.mocked(submitPreregistration).mockResolvedValue({ ok: true });
+  typeEmail("owner@example.com");
+
+  await pressSubmit();
+
+  expect(sentEvents()).toEqual([["preregister_submit", { plan: "monthly" }]]);
 });
