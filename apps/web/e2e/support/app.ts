@@ -680,3 +680,73 @@ export async function enterMoveoutTwoMonthInput(page: Page): Promise<void> {
   await enterMoveoutDaysInput(page);
   await fillVisible(byKey(page, K3.startDate), TWO_MONTH_INPUT.startDate);
 }
+
+// 이번 에픽(epic-20261119) 공통 틀·배치 요소. 속성 이름은 화면 번호와 Key 끝 이름을 camelCase 로 쓴 것이다
+export const K8 = {
+  siteName: uxKeys.epic2026111901SiteName,
+  screenTitle01: uxKeys.epic2026111901ScreenTitle,
+  content01: uxKeys.epic2026111901Content,
+  unitTitle: uxKeys.epic2026111901UnitTitle,
+  consentBand: uxKeys.epic2026111901ConsentBand,
+  consentText: uxKeys.epic2026111901ConsentText,
+  actionBar01: uxKeys.epic2026111901ActionBar,
+  barTotalLabel: uxKeys.epic2026111901BarTotalLabel,
+  screenTitle02: uxKeys.epic2026111902ScreenTitle,
+  content02: uxKeys.epic2026111902Content,
+  actionBar02: uxKeys.epic2026111902ActionBar,
+  screenTitle03: uxKeys.epic2026111903ScreenTitle,
+  content03: uxKeys.epic2026111903Content,
+} as const;
+
+// 이번 에픽 시험의 뷰포트(폰·넓은 화면). 1~7차 시험의 기본 뷰포트는 설정 그대로 둔다
+export const VIEWPORT_PHONE = { width: 375, height: 667 } as const;
+export const VIEWPORT_WIDE = { width: 1280, height: 800 } as const;
+
+// 가격 화면 돌아가기 링크. 2차 묶음 K 에 없어 여기서 가져온다
+export const PRICING_BACK_KEY = uxKeys.multiUnitUtilitySplitterI203PricingBack;
+
+// 뷰포트(와 테마·권한)를 시험마다 정하는 새 컨텍스트와 페이지. 어느 주소로도 옮기지 않는다.
+// 시험이 denyClipboardWrite(context) 같은 준비를 이동 전에 먼저 걸 수 있게 하려는 것이다
+export async function newScreenContext(
+  browser: Browser,
+  options: {
+    viewport: { width: number; height: number };
+    colorScheme?: "light" | "dark";
+    permissions?: string[];
+  },
+): Promise<{ context: BrowserContext; page: Page }> {
+  const context = await browser.newContext(options);
+  const page = await context.newPage();
+  return { context, page };
+}
+
+// / 를 열고 동의 띠에서 「거절」 을 눌러 거절을 저장소에 남긴다
+export async function rejectConsent(page: Page): Promise<void> {
+  await page.goto("/");
+  await clickVisible(byKey(page, K.consentReject));
+}
+
+// 동의를 거절해 둔 새 컨텍스트. 거절을 누른 / 화면의 페이지를 돌려준다
+export async function openRejected(
+  browser: Browser,
+  options: {
+    viewport: { width: number; height: number };
+    colorScheme?: "light" | "dark";
+    permissions?: string[];
+  },
+): Promise<{ context: BrowserContext; page: Page }> {
+  const opened = await newScreenContext(browser, options);
+  await rejectConsent(opened.page);
+  return opened;
+}
+
+// 기록한 dataLayer 의 ['event', name, params] 항목에서 이름만 모은다(들어간 순서 그대로)
+export function eventNames(tracker: AnalyticsTracker): string[] {
+  return tracker.entries
+    .map((item) => item.entry)
+    .filter(
+      (entry): entry is unknown[] =>
+        Array.isArray(entry) && entry[0] === "event",
+    )
+    .map((entry) => String(entry[1]));
+}
