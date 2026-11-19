@@ -156,9 +156,6 @@
   /* 그림자는 대화 창에만 쓴다 */
   --shadow-dialog: var(--dialog-shadow);
 
-  /* 넓은 화면에서 내용 열 최대 폭 */
-  --container-content: 30rem;
-
   /* 구독 안내 창 최대 폭 */
   --container-dialog: 30rem;
 
@@ -367,16 +364,10 @@ html[data-consent="decided"]:has([data-action-bar]) body {
   }
 }
 
-/* --dock-h 는 하단 고정 영역(bottom-dock.tsx)이 잰 높이다. 그만큼 비워 둬 고정 영역이 칸을 가리지 않게 한다 */
-html {
-  scroll-padding-bottom: var(--dock-h, 0px);
-}
-
 body {
   background: var(--canvas);
   color: var(--ink);
   font-family: var(--font-body);
-  padding-bottom: var(--dock-h, 0px);
   /* 동의 띠가 빠질 때 스크롤 보정은 동의 띠가 직접 한다. 브라우저 앵커링이 한 번 더 옮기지 않게 끈다 */
   overflow-anchor: none;
 }
