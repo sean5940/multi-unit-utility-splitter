@@ -18,13 +18,13 @@ import { errorBorderClass } from "./settlement/unit-row";
 
 export const labelClass = "text-label font-medium text-ink-muted";
 export const fieldBaseClass =
-  "h-11 w-full rounded-control bg-raised px-3 text-body text-ink outline-none placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-action";
+  "h-11 w-full rounded-control bg-raised px-3 text-body text-ink placeholder:text-ink-muted";
 export const fieldBorderClass = "border border-hairline";
 
 // 계량기 숫자창. 정산 입력 화면의 눈금 칸과 같은 재료다
 const meterClass =
-  "h-11 w-full rounded-control bg-ink px-3 text-right font-mono text-meter font-semibold text-canvas tabular-nums outline-none placeholder:text-canvas/60 focus-visible:ring-2 focus-visible:ring-action dark:bg-raised dark:text-ink dark:placeholder:text-ink/60";
-const meterBorderClass = "border border-ink";
+  "h-11 w-full rounded-meter bg-panel px-3 text-right font-mono text-meter font-semibold text-on-panel tabular-nums placeholder:text-on-panel-muted";
+const meterBorderClass = "border border-panel dark:border-hairline";
 
 const UTILITY_TITLE = { electric: "전기", water: "수도" } as const;
 

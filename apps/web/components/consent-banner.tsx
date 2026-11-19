@@ -11,7 +11,7 @@ import {
 import { uxKeys } from "../lib/ux-keys";
 
 const buttonClass =
-  "h-11 flex-1 rounded-control border border-hairline bg-raised text-body font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-action";
+  "h-11 flex-1 rounded-control border border-hairline bg-raised text-body font-medium text-ink";
 
 const defaultDataNote = "호실 이름과 눈금은 이 브라우저에만 저장됩니다.";
 
@@ -51,9 +51,9 @@ export function ConsentBanner({
   return (
     <div
       ref={bannerRef}
-      className="flex flex-col gap-3 border-b border-divider px-4 py-3"
+      className="flex flex-col gap-3 border-b border-divider bg-raised px-4 py-3 text-ink focus-on-paper"
     >
-      <p className="text-label text-ink">
+      <p className="text-meta text-ink-muted">
         방문 통계를 보려고 Google 애널리틱스 쿠키를 씁니다. 동의하지 않아도
         계산기는 그대로 쓸 수 있습니다. {dataNote ?? defaultDataNote}
       </p>

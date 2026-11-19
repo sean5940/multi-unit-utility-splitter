@@ -34,7 +34,7 @@ export function HistoryDoor({
       ref={buttonRef}
       data-ux-key={uxKey}
       onClick={onOpen}
-      className="flex h-11 w-full items-center gap-2 rounded-control border border-hairline bg-raised px-3 text-body font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-action"
+      className="flex h-11 w-full items-center gap-2 rounded-control border border-hairline bg-raised px-3 text-body font-medium text-ink"
     >
       <svg
         aria-hidden="true"

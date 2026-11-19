@@ -4,10 +4,10 @@ import { ImageResponse } from "next/og";
 export const dynamic = "force-static";
 
 // 색은 DESIGN.md 라이트 토큰(canvas·raised·ink·action)에서 고른다
-const CANVAS = "#F5F7F6";
+const CANVAS = "#E3E6E8";
 const RAISED = "#FFFFFF";
-const INK = "#16201C";
-const ACTION = "#0F6B57";
+const INK = "#1B1F23";
+const ACTION = "#F0BE00";
 
 // 한글 글꼴 파일이 없어 글자 없이 계량기 숫자창 두 개(지난달·이번 달 눈금)만 그린다
 const READINGS = ["0001000", "0001150"];

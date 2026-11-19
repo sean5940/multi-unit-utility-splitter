@@ -7,7 +7,7 @@ import { uxKeys } from "../lib/ux-keys";
 const COPIED_VISIBLE_MS = 3000;
 
 const copyButtonClass =
-  "h-13 shrink-0 rounded-control bg-action px-5 text-body font-bold text-on-action outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:bg-divider disabled:text-ink-muted";
+  "h-13 shrink-0 rounded-control border border-on-action bg-action px-5 text-body font-bold text-on-action disabled:border-divider disabled:bg-divider disabled:text-ink-muted";
 
 // 결과 면 바로 아래의 안내 문자 절. 본문이 비면 빈 문장과 막힌 복사 버튼만 둔다
 export function MoveoutNoticePanel({
@@ -176,7 +176,7 @@ function NoticeCopy({
             rows={text.split("\n").length}
             value={text}
             data-ux-key={uxKeys.multiUnitUtilitySplitterI301CopyFallback}
-            className="w-full resize-none rounded-control border-2 border-action bg-raised p-3 text-body text-ink outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+            className="w-full resize-none rounded-control border border-hairline bg-raised p-3 text-body text-ink"
           />
         </div>
       )}

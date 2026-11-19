@@ -26,8 +26,8 @@ const FEATURES = [
 // 훅을 쓰지 않아 서버 HTML 에도 그대로 남는다. 주소의 plan 을 읽기 전에는 selected 가 null 이다
 export function PlanList({ selected }: { selected: Plan | null }): JSX.Element {
   return (
-    <section className="mt-6 rounded-surface bg-raised p-4">
-      <ul className="divide-y divide-divider">
+    <section className="mt-6">
+      <ul className="divide-y divide-divider border-t-2 border-ink">
         {PLANS.map((item) => {
           const isSelected = selected === item.plan;
           return (
@@ -43,7 +43,7 @@ export function PlanList({ selected }: { selected: Plan | null }): JSX.Element {
                     data-ux-key={
                       uxKeys.multiUnitUtilitySplitterI203PlanSelected
                     }
-                    className="rounded-full border border-action px-2.5 py-0.5 text-meta font-medium text-ink"
+                    className="rounded-full bg-selected px-2.5 py-0.5 text-meta font-medium text-on-selected"
                   >
                     고른 요금제
                   </span>
@@ -59,10 +59,15 @@ export function PlanList({ selected }: { selected: Plan | null }): JSX.Element {
           );
         })}
       </ul>
-      <h2 className="mt-4 text-section font-bold">출시되면 열리는 것</h2>
-      <ul className="mt-2 list-disc pl-5 text-body break-keep">
+      <h2 className="mt-6 text-section font-bold">출시되면 열리는 것</h2>
+      <ul className="mt-2 flex list-none flex-col gap-2 text-body break-keep">
         {FEATURES.map((feature) => (
-          <li key={feature}>{feature}</li>
+          <li
+            key={feature}
+            className="flex gap-3 before:mt-2 before:size-1.5 before:shrink-0 before:bg-ink"
+          >
+            {feature}
+          </li>
         ))}
       </ul>
     </section>

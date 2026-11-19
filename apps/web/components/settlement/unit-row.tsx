@@ -15,10 +15,10 @@ export type UnitField = "name" | "prev" | "curr";
 
 const labelClass = "text-label font-medium text-ink-muted";
 
-// 계량기 숫자창. 라이트는 진한 바탕에 밝은 숫자, 다크는 올린 면에 밝은 테두리로 창을 만든다
+// 계량기 숫자창. 두 테마 모두 검은 판에 밝은 숫자다. 다크는 판이 바탕보다 어두워 밝은 테두리로 창 모양을 남긴다
 const meterClass =
-  "h-11 w-full rounded-control bg-ink px-3 text-right font-mono text-meter font-semibold text-canvas tabular-nums outline-none placeholder:text-canvas/60 focus-visible:ring-2 focus-visible:ring-action dark:bg-raised dark:text-ink dark:placeholder:text-ink/60";
-const meterBorderClass = "border border-ink";
+  "h-11 w-full rounded-meter bg-panel px-3 text-right font-mono text-meter font-semibold text-on-panel tabular-nums placeholder:text-on-panel-muted";
+const meterBorderClass = "border border-panel dark:border-hairline";
 // 오류는 색만으로 알리지 않는다. 테두리를 2px 로 두껍게 하고 칸 아래에 문장을 둔다
 export const errorBorderClass = "border-2 border-error";
 
@@ -54,7 +54,7 @@ export function UnitRow({
   return (
     <li
       data-ux-key={uxKeys.multiUnitUtilitySplitterI201UnitRow}
-      className="flex flex-col gap-3 px-4 py-4"
+      className="flex flex-col gap-3 py-4"
     >
       <div className="flex items-end gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -70,7 +70,7 @@ export function UnitRow({
             value={unit.name}
             placeholder={`${101 + index}호`}
             onChange={(event) => onChange("name", event.target.value)}
-            className="h-11 w-full rounded-control border border-hairline bg-raised px-3 text-body text-ink outline-none placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-action"
+            className="h-11 w-full rounded-control border border-hairline bg-raised px-3 text-body text-ink placeholder:text-ink-muted"
           />
         </div>
         <button
@@ -79,7 +79,7 @@ export function UnitRow({
           aria-label={`${displayName} 삭제`}
           disabled={!canRemove}
           onClick={onRemove}
-          className="flex size-11 shrink-0 items-center justify-center rounded-control text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-action disabled:opacity-40"
+          className="flex size-11 shrink-0 items-center justify-center rounded-control text-ink-muted disabled:opacity-40"
         >
           <svg
             aria-hidden="true"
