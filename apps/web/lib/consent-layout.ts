@@ -1,4 +1,7 @@
-import { useEffect, type RefObject } from "react";
+// 서버 부품 layout.tsx 가 CONSENT_BOOT_SCRIPT 를 가져온다. 훅을 이름으로 가져오면 Next 가
+// 서버 그래프의 훅 import 로 보고 빌드를 막아서 이름 공간으로 가져온다
+import * as React from "react";
+import type { RefObject } from "react";
 import { CONSENT_STORAGE_KEY, type Consent } from "./analytics";
 
 export type ConsentLayout = "pending" | "decided";
@@ -34,7 +37,7 @@ export function useRootSizeVar(
   ref: RefObject<HTMLElement | null>,
   name: "--consent-band-h" | "--action-bar-h",
 ): void {
-  useEffect(() => {
+  React.useEffect(() => {
     const element = ref.current;
     if (typeof ResizeObserver === "undefined" || !element) return;
     const root = document.documentElement;

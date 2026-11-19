@@ -158,6 +158,9 @@
 
   /* 넓은 화면에서 내용 열 최대 폭 */
   --container-content: 30rem;
+
+  /* 구독 안내 창 최대 폭 */
+  --container-dialog: 30rem;
 }
 
 /* 포커스 링은 그 자리의 전경색 2px, 바깥 2px 띄움이다. 색은 가까운 조상의 --focus-ring 을 따른다 */
@@ -186,6 +189,54 @@
   padding-inline: var(--frame-pad);
 }
 
+/* 넓은 화면에서도 본문 문단 한 줄이 80자를 넘지 않게 한다 */
+@layer base {
+  main p {
+    max-width: 40em;
+  }
+}
+
+/* <html data-consent> 는 <head> 부트 스크립트가 첫 페인트 전에 쓰고 동의 띠가 닫힐 때 다시 쓴다.
+   pending: 동의 띠가 머리줄 아래에 붙고 하단 바는 본문 끝 흐름 안에 놓인다.
+   decided: 동의 띠를 숨기고 하단 바를 화면 아래에 고정한다 */
+html[data-consent="decided"] [data-consent-band] {
+  display: none;
+}
+
+html[data-consent="decided"] [data-action-bar] {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+}
+
+/* 포커스 받은 칸이 붙어 있는 동의 띠 밑에 들어가지 않게 띠 높이 + 8px 를 비운다 */
+html:not([data-consent="decided"]) {
+  scroll-padding-top: calc(var(--consent-band-h, 160px) + 8px);
+}
+
+/* 고정된 하단 바가 마지막 내용과 바닥 링크를 가리지 않게 바 높이 + 16px 를 비운다 */
+html[data-consent="decided"] {
+  scroll-padding-bottom: 16px;
+}
+
+html[data-consent="decided"]:has([data-action-bar]) {
+  scroll-padding-bottom: calc(var(--action-bar-h, 68px) + 16px);
+}
+
+html[data-consent="decided"]:has([data-action-bar]) body {
+  padding-bottom: calc(var(--action-bar-h, 68px) + 16px);
+}
+
+/* 인쇄에는 머리줄·동의 띠·하단 바를 찍지 않는다 */
+@media print {
+  [data-site-header],
+  [data-consent-band],
+  [data-action-bar] {
+    display: none;
+  }
+}
+
 /* --dock-h 는 하단 고정 영역(bottom-dock.tsx)이 잰 높이다. 그만큼 비워 둬 고정 영역이 칸을 가리지 않게 한다 */
 html {
   scroll-padding-bottom: var(--dock-h, 0px);
@@ -196,4 +247,6 @@ body {
   color: var(--ink);
   font-family: var(--font-body);
   padding-bottom: var(--dock-h, 0px);
+  /* 동의 띠가 빠질 때 스크롤 보정은 동의 띠가 직접 한다. 브라우저 앵커링이 한 번 더 옮기지 않게 끈다 */
+  overflow-anchor: none;
 }
