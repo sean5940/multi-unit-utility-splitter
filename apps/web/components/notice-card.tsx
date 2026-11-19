@@ -60,7 +60,7 @@ export function NoticeCard({
   return (
     <li
       data-ux-key={uxKeys.multiUnitUtilitySplitterI202NoticeCard}
-      className="rounded-surface bg-raised p-4 print:break-after-page print:last:break-after-auto"
+      className="rounded-paper bg-raised p-4 print:break-after-page print:last:break-after-auto"
     >
       <div className="flex flex-col gap-1 text-body break-keep tabular-nums">
         {lines.map((line, index) => {
@@ -93,7 +93,7 @@ export function NoticeCard({
           type="button"
           data-ux-key={uxKeys.multiUnitUtilitySplitterI202NoticeCopy}
           onClick={handleCopy}
-          className="h-11 shrink-0 rounded-control border border-hairline bg-raised px-4 text-body font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-action"
+          className="h-11 shrink-0 rounded-control border border-hairline bg-raised px-4 text-body font-medium text-ink"
         >
           문자 복사
         </button>
@@ -161,7 +161,7 @@ export function NoticeCard({
             rows={lines.length}
             value={text}
             data-ux-key={uxKeys.multiUnitUtilitySplitterI202CopyFallback}
-            className="w-full resize-none rounded-control border-2 border-action bg-raised p-3 text-body text-ink outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 focus-visible:ring-offset-raised"
+            className="w-full resize-none rounded-control border border-hairline bg-raised p-3 text-body text-ink"
           />
         </div>
       )}

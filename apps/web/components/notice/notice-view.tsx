@@ -53,7 +53,7 @@ function NoticeContent() {
         <Link
           href="/"
           data-ux-key={uxKeys.multiUnitUtilitySplitterI202NoticeBack}
-          className="flex h-13 w-full items-center justify-center rounded-control bg-action text-body font-bold text-on-action outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+          className="flex h-13 w-full items-center justify-center rounded-control border border-on-action bg-action text-body font-bold text-on-action"
         >
           입력으로 돌아가기
         </Link>
@@ -68,7 +68,7 @@ function NoticeContent() {
         <Link
           href="/"
           data-ux-key={uxKeys.multiUnitUtilitySplitterI202NoticeBack}
-          className="inline-flex h-11 items-center text-body font-medium text-ink underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-action"
+          className="inline-flex h-11 items-center text-body font-medium text-ink underline underline-offset-4"
         >
           입력으로 돌아가기
         </Link>
@@ -110,7 +110,7 @@ function NoticeContent() {
                 setHistoryDoorShown(true);
                 printNotices(result.units.length);
               }}
-              className="h-13 w-full rounded-control bg-action text-body font-bold text-on-action outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 focus-visible:ring-offset-raised"
+              className="h-13 w-full rounded-control border border-on-action bg-action text-body font-bold text-on-action"
             >
               PDF 인쇄
             </button>
