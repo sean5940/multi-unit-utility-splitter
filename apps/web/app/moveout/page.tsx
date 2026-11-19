@@ -43,7 +43,7 @@ const jsonLd = {
 };
 
 const linkClass =
-  "inline-flex min-h-11 items-center rounded-control font-medium text-ink underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-action";
+  "inline-flex min-h-11 items-center rounded-control font-medium text-ink underline underline-offset-4";
 
 export default function MoveoutPage() {
   return (

@@ -701,10 +701,10 @@ function Segmented<T extends string>({
               data-ux-key={option.uxKey}
               aria-pressed={selected}
               onClick={() => onSelect(option.value)}
-              className={`h-11 min-w-0 flex-1 rounded-segment border px-2 text-body font-medium outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
+              className={`h-11 min-w-0 flex-1 rounded-segment border px-2 text-body ${
                 selected
-                  ? "border-action bg-action text-on-action"
-                  : "border-hairline bg-raised text-ink"
+                  ? "border-selected bg-selected font-bold text-on-selected"
+                  : "border-hairline bg-raised font-medium text-ink"
               }`}
             >
               {option.label}

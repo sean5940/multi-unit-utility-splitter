@@ -35,7 +35,7 @@ const IMPORT_ERROR =
   "불러오지 못했습니다. 이 정산기에서 내보낸 정산 파일(.json)을 골라 주세요.";
 
 const buttonClass =
-  "h-11 min-w-0 flex-1 rounded-control bg-raised px-3 text-body font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-action";
+  "h-11 min-w-0 flex-1 rounded-control bg-raised px-3 text-body font-medium text-ink";
 const buttonBorderClass = "border border-hairline";
 
 type Notice = { kind: "done" | "error"; id: number };

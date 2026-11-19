@@ -13,7 +13,7 @@ function BackLink({ href }: { href: string }): JSX.Element {
     <Link
       href={href}
       data-ux-key={uxKeys.multiUnitUtilitySplitterI203PricingBack}
-      className="inline-flex h-11 items-center text-body font-medium text-ink underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-action"
+      className="inline-flex h-11 items-center text-body font-medium text-ink underline underline-offset-4"
     >
       계산으로 돌아가기
     </Link>

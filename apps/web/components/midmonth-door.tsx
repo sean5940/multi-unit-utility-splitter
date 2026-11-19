@@ -67,7 +67,7 @@ export const MidmonthDoor = forwardRef<
       ref={innerRef}
       data-ux-key={uxKeys.multiUnitUtilitySplitterI701MidmonthDoor}
       onClick={onOpen}
-      className="flex min-h-16 w-full items-center gap-3 rounded-control border border-hairline bg-raised px-3 py-2 text-left text-body font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-action"
+      className="flex min-h-16 w-full items-center gap-3 rounded-control border border-hairline bg-raised px-3 py-2 text-left text-body font-medium text-ink"
     >
       <svg
         aria-hidden="true"

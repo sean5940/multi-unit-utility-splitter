@@ -122,7 +122,7 @@ export function SubscribeDialog({
         // 안쪽 래퍼가 창 전체를 채우므로 창 자체가 눌렸다면 바깥(가림막)을 누른 것이다
         if (event.target === event.currentTarget) event.currentTarget.close();
       }}
-      className="mx-auto mt-auto mb-0 w-full max-w-content rounded-t-surface bg-raised p-0 text-ink shadow-overlay backdrop:bg-ink/55"
+      className="mx-auto mt-auto mb-0 w-full max-w-content rounded-t-surface bg-raised p-0 text-ink shadow-dialog backdrop:bg-scrim"
     >
       <div className="flex flex-col gap-4 px-4 pt-5 pb-6">
         <div className="flex items-start justify-between gap-3">
@@ -137,7 +137,7 @@ export function SubscribeDialog({
             type="button"
             data-ux-key={uxKeys.multiUnitUtilitySplitterI201LimitClose}
             onClick={() => dialogRef.current?.close()}
-            className="h-11 shrink-0 rounded-control border border-hairline bg-raised px-4 text-body font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-action"
+            className="h-11 shrink-0 rounded-control border border-hairline bg-raised px-4 text-body font-medium text-ink"
           >
             닫기
           </button>
@@ -156,7 +156,7 @@ export function SubscribeDialog({
             결제하지 않습니다.
           </p>
         )}
-        <ul className="divide-y divide-divider">
+        <ul className="divide-y divide-divider border-t-2 border-ink">
           {PLANS.map((item) => (
             <li
               key={item.plan}
@@ -180,7 +180,7 @@ export function SubscribeDialog({
                     params: { plan: item.plan },
                   })
                 }
-                className="flex h-11 shrink-0 items-center rounded-control border border-action bg-raised px-4 text-body font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-action"
+                className="flex h-11 shrink-0 items-center rounded-control border border-on-action bg-action px-4 text-body font-bold text-on-action"
               >
                 {item.start}
               </Link>
