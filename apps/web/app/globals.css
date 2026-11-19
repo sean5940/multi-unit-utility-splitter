@@ -39,6 +39,26 @@
   --font-body:
     Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
   --font-meter: ui-monospace, monospace;
+
+  /* DESIGN.md Layout 치수: 내용 틀 최대 폭, 정산 입력 고지서 단, 가격 사전 등록 단 */
+  --content-max: 1120px;
+  --bill-col: 344px;
+  --prereg-col: 448px;
+
+  /* 내용 틀 좌우 여백. 600 미만 16, 600 이상 24, 960 이상 32 */
+  --frame-pad: 16px;
+}
+
+@media (width >= 600px) {
+  :root {
+    --frame-pad: 24px;
+  }
+}
+
+@media (width >= 960px) {
+  :root {
+    --frame-pad: 32px;
+  }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -81,6 +101,13 @@
   body {
     padding-bottom: 0;
   }
+}
+
+/* 폭 기준점은 mid(600)·wide(960) 둘뿐이다. 기본 기준점(sm·md·lg 등)은 지운다 */
+@theme {
+  --breakpoint-*: initial;
+  --breakpoint-mid: 600px;
+  --breakpoint-wide: 960px;
 }
 
 @theme inline {
@@ -149,6 +176,14 @@
 /* 검은 판 안에 놓인 흰 면은 링을 ink 로 되돌린다 */
 @utility focus-on-paper {
   --focus-ring: var(--ring);
+}
+
+/* 머리줄·본문·하단 바가 함께 쓰는 내용 틀. 최대 1120px 을 가운데 두고 왼쪽 끝을 같은 선에 맞춘다 */
+@utility content-frame {
+  width: 100%;
+  margin-inline: auto;
+  max-width: calc(var(--content-max) + 2 * var(--frame-pad));
+  padding-inline: var(--frame-pad);
 }
 
 /* --dock-h 는 하단 고정 영역(bottom-dock.tsx)이 잰 높이다. 그만큼 비워 둬 고정 영역이 칸을 가리지 않게 한다 */
