@@ -122,7 +122,7 @@ export function SubscribeDialog({
         // 안쪽 래퍼가 창 전체를 채우므로 창 자체가 눌렸다면 바깥(가림막)을 누른 것이다
         if (event.target === event.currentTarget) event.currentTarget.close();
       }}
-      className="mx-auto mt-auto mb-0 w-full max-w-content rounded-t-surface bg-raised p-0 text-ink shadow-dialog backdrop:bg-scrim"
+      className="mx-auto mt-auto mb-0 w-full max-w-dialog rounded-t-surface bg-raised p-0 text-ink shadow-dialog backdrop:bg-scrim"
     >
       <div className="flex flex-col gap-4 px-4 pt-5 pb-6">
         <div className="flex items-start justify-between gap-3">

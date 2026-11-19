@@ -50,7 +50,6 @@ import {
 } from "../lib/moveout-notice";
 import { MAX_UNIT_NAME_LENGTH } from "../lib/settlement-file";
 import { uxKeys } from "../lib/ux-keys";
-import { ConsentBanner } from "./consent-banner";
 import {
   fieldBaseClass,
   fieldBorderClass,
@@ -59,7 +58,6 @@ import {
   MoveoutUtilityGroup,
 } from "./moveout-utility-group";
 import { MoveoutNoticePanel } from "./moveout-notice-panel";
-import { BottomDock } from "./settlement/bottom-dock";
 import { errorBorderClass } from "./settlement/unit-row";
 
 const DATE_FORMAT_ERROR =
@@ -72,8 +70,6 @@ const RESULT_EMPTY = {
   meter: "퇴실일과 고지서·눈금 칸을 채우면 퇴실 몫이 나옵니다.",
   days: "퇴실일과 한 달 몫 칸을 채우면 퇴실 몫이 나옵니다.",
 } as const;
-const CONSENT_DATA_NOTE =
-  "퇴실 계산에 넣은 값은 저장하지 않고 이 기기 밖으로 보내지 않습니다.";
 
 const UTILITY_LABEL = { electric: "전기", water: "수도" } as const;
 
@@ -461,10 +457,6 @@ export function MoveoutCalculator({ pageUrl }: { pageUrl: string | null }) {
           }
         }}
       />
-
-      <BottomDock>
-        <ConsentBanner dataNote={CONSENT_DATA_NOTE} />
-      </BottomDock>
     </>
   );
 }

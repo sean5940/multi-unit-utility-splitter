@@ -161,6 +161,9 @@
 
   /* 구독 안내 창 최대 폭 */
   --container-dialog: 30rem;
+
+  /* 퇴실 계산 페이지 본문 열 폭. 3·4차 배치 그대로다 */
+  --container-moveout: 30rem;
 }
 
 /* 포커스 링은 그 자리의 전경색 2px, 바깥 2px 띄움이다. 색은 가까운 조상의 --focus-ring 을 따른다 */
@@ -301,6 +304,17 @@
     .unit-result {
       grid-row: 1;
       grid-column: 4;
+    }
+  }
+
+  /* 가격 배치. 폭 960 이상은 가격표·기능 목록 단 + 64px + 448px 사전 등록 단이다.
+     두 단 모두 위 여백이 24px 라 윗선이 맞는다 */
+  @media (width >= 960px) {
+    .pricing-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--prereg-col);
+      column-gap: 64px;
+      align-items: start;
     }
   }
 }

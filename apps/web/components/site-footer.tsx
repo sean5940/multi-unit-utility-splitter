@@ -5,7 +5,7 @@ const linkClass =
 // 아직 없는 페이지라 next/link 대신 <a> 를 써서 미리 불러오기 요청이 404 로 콘솔에 찍히지 않게 한다
 export function SiteFooter() {
   return (
-    <footer className="mx-auto w-full max-w-content px-4 pb-8">
+    <footer className="content-frame pb-8">
       <nav aria-label="사이트 정보" className="flex gap-4">
         <a href="/privacy" className={linkClass}>
           개인정보처리방침
