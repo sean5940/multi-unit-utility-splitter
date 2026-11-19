@@ -9,9 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function NoticePage() {
-  return (
-    <main className="mx-auto w-full max-w-content px-4 pt-6 pb-8">
-      <NoticeView />
-    </main>
-  );
+  return <NoticeView />;
 }
