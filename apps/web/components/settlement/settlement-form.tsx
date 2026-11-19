@@ -68,7 +68,7 @@ import {
 
 const labelClass = "text-label font-medium text-ink-muted";
 const fieldBaseClass =
-  "h-11 w-full rounded-control bg-raised px-3 text-body text-ink outline-none placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-action";
+  "h-11 w-full rounded-control bg-raised px-3 text-body text-ink placeholder:text-ink-muted";
 const fieldBorderClass = "border border-hairline";
 const fieldClass = `${fieldBaseClass} ${fieldBorderClass}`;
 
@@ -339,7 +339,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
             type="button"
             data-ux-key={uxKeys.multiUnitUtilitySplitterI201NextMonth}
             onClick={handleStartNextMonth}
-            className="h-11 shrink-0 rounded-control border border-hairline bg-raised px-4 text-body font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-action"
+            className="h-11 shrink-0 rounded-control border border-hairline bg-raised px-4 text-body font-medium text-ink"
           >
             다음 달 정산 시작
           </button>
@@ -357,7 +357,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
         exportDescribedBy={monthBlocked ? monthErrorId : undefined}
       />
 
-      <section className="mt-6 flex flex-col gap-4 rounded-surface bg-raised p-4">
+      <section className="mt-6 flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <label htmlFor={`${id}-month`} className={labelClass}>
             정산 월
@@ -488,7 +488,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
             무료로 4호실까지
           </span>
         </div>
-        <div className="mt-3 rounded-surface bg-raised">
+        <div className="mt-3 border-t-2 border-ink">
           <ul className="divide-y divide-divider">
             {form.units.map((unit, index) => (
               <UnitRow
@@ -509,7 +509,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
               id={totalWaitId}
               role="status"
               data-ux-key={uxKeys.multiUnitUtilitySplitterI501TotalWait}
-              className="border-t border-divider px-4 py-3 text-label break-keep text-ink-muted"
+              className="border-t border-divider py-3 text-label break-keep text-ink-muted"
             >
               고지서 총액을 넣으면 호실 금액이 나옵니다.
             </p>
@@ -520,7 +520,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
           ref={unitAddRef}
           data-ux-key={uxKeys.multiUnitUtilitySplitterI201UnitAdd}
           onClick={addUnit}
-          className="mt-3 h-11 w-full rounded-control border border-hairline bg-raised text-body font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-action"
+          className="mt-3 h-11 w-full rounded-control border border-hairline bg-raised text-body font-medium text-ink"
         >
           호실 추가
         </button>
@@ -553,7 +553,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
         <Link
           href={MOVEOUT_PATH}
           data-ux-key={uxKeys.multiUnitUtilitySplitterI302MoveoutLink}
-          className="inline-flex min-h-11 items-center rounded-control font-medium text-ink underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-action"
+          className="inline-flex min-h-11 items-center rounded-control font-medium text-ink underline underline-offset-4"
         >
           퇴실 일할 계산기
         </Link>
@@ -632,10 +632,10 @@ function Segmented<T extends string>({
               data-ux-key={option.uxKey}
               aria-pressed={selected}
               onClick={() => onSelect(option.value)}
-              className={`h-11 min-w-0 flex-1 rounded-segment border px-2 text-body font-medium outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
+              className={`h-11 min-w-0 flex-1 rounded-segment border px-2 text-body ${
                 selected
-                  ? "border-action bg-action text-on-action"
-                  : "border-hairline bg-raised text-ink"
+                  ? "border-selected bg-selected font-bold text-on-selected"
+                  : "border-hairline bg-raised font-medium text-ink"
               }`}
             >
               {option.label}
