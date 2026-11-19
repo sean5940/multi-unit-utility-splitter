@@ -5,6 +5,7 @@ import {
   type BrowserContext,
   type BrowserContextOptions,
   type Download,
+  type ElementHandle,
   type Locator,
   type Page,
 } from "@playwright/test";
@@ -679,4 +680,564 @@ export async function enterMoveoutDaysInputWith(
 export async function enterMoveoutTwoMonthInput(page: Page): Promise<void> {
   await enterMoveoutDaysInput(page);
   await fillVisible(byKey(page, K3.startDate), TWO_MONTH_INPUT.startDate);
+}
+
+// 이번 에픽(epic-20261119) 공통 틀·배치 요소. 속성 이름은 화면 번호와 Key 끝 이름을 camelCase 로 쓴 것이다
+export const K8 = {
+  siteName: uxKeys.epic2026111901SiteName,
+  screenTitle01: uxKeys.epic2026111901ScreenTitle,
+  content01: uxKeys.epic2026111901Content,
+  unitTitle: uxKeys.epic2026111901UnitTitle,
+  consentBand: uxKeys.epic2026111901ConsentBand,
+  consentText: uxKeys.epic2026111901ConsentText,
+  actionBar01: uxKeys.epic2026111901ActionBar,
+  barTotalLabel: uxKeys.epic2026111901BarTotalLabel,
+  screenTitle02: uxKeys.epic2026111902ScreenTitle,
+  content02: uxKeys.epic2026111902Content,
+  actionBar02: uxKeys.epic2026111902ActionBar,
+  screenTitle03: uxKeys.epic2026111903ScreenTitle,
+  content03: uxKeys.epic2026111903Content,
+} as const;
+
+// 이번 에픽 시험의 뷰포트(폰·넓은 화면). 1~7차 시험의 기본 뷰포트는 설정 그대로 둔다
+export const VIEWPORT_PHONE = { width: 375, height: 667 } as const;
+export const VIEWPORT_WIDE = { width: 1280, height: 800 } as const;
+
+// 가격 화면 돌아가기 링크. 2차 묶음 K 에 없어 여기서 가져온다
+export const PRICING_BACK_KEY = uxKeys.multiUnitUtilitySplitterI203PricingBack;
+
+// 뷰포트(와 테마·권한)를 시험마다 정하는 새 컨텍스트와 페이지. 어느 주소로도 옮기지 않는다.
+// 시험이 denyClipboardWrite(context) 같은 준비를 이동 전에 먼저 걸 수 있게 하려는 것이다
+export async function newScreenContext(
+  browser: Browser,
+  options: {
+    viewport: { width: number; height: number };
+    colorScheme?: "light" | "dark";
+    permissions?: string[];
+  },
+): Promise<{ context: BrowserContext; page: Page }> {
+  const context = await browser.newContext(options);
+  const page = await context.newPage();
+  return { context, page };
+}
+
+// / 를 열고 동의 띠에서 「거절」 을 눌러 거절을 저장소에 남긴다
+export async function rejectConsent(page: Page): Promise<void> {
+  await page.goto("/");
+  await clickVisible(byKey(page, K.consentReject));
+}
+
+// 동의를 거절해 둔 새 컨텍스트. 거절을 누른 / 화면의 페이지를 돌려준다
+export async function openRejected(
+  browser: Browser,
+  options: {
+    viewport: { width: number; height: number };
+    colorScheme?: "light" | "dark";
+    permissions?: string[];
+  },
+): Promise<{ context: BrowserContext; page: Page }> {
+  const opened = await newScreenContext(browser, options);
+  await rejectConsent(opened.page);
+  return opened;
+}
+
+// 기록한 dataLayer 의 ['event', name, params] 항목에서 이름만 모은다(들어간 순서 그대로)
+export function eventNames(tracker: AnalyticsTracker): string[] {
+  return tracker.entries
+    .map((item) => item.entry)
+    .filter(
+      (entry): entry is unknown[] =>
+        Array.isArray(entry) && entry[0] === "event",
+    )
+    .map((entry) => String(entry[1]));
+}
+
+// 색 시험 도우미. 화면에서 읽은 값을 숫자로 풀어 돌려줄 뿐 단언하지 않는다.
+// 읽지 못한 값은 NaN 으로 흘려 보내 뒤 비교가 예외가 아니라 거짓으로 끝나게 한다.
+// 색을 글자로 적지 않으려고(ui_lint) 기대 색은 부르는 시험이 채널 배열로 둔다
+
+export type Rgb = [number, number, number];
+
+// 계산된 색 문자열에서 숫자만 뽑는다. 알파가 없으면 1 이다.
+// 채널 꼴이 아닌 값(color-mix 가 풀어 낸 다른 색 공간 등)은 숫자를 잘못 읽지 않도록 NaN 으로 흘린다
+export function parseColor(text: string): { channels: Rgb; alpha: number } {
+  if (!text.trim().startsWith("rgb")) {
+    return { channels: [NaN, NaN, NaN], alpha: NaN };
+  }
+  const [r, g, b, a] = (text.match(/[\d.]+/g) ?? []).map(Number);
+  return {
+    channels: [r ?? NaN, g ?? NaN, b ?? NaN],
+    alpha: a ?? 1,
+  };
+}
+
+// HSL 색상각(0~360)과 채도(0~1)
+export function hueAndSaturation(rgb: Rgb): {
+  hue: number;
+  saturation: number;
+} {
+  const [r, g, b] = rgb.map((channel) => channel / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  const lightness = (max + min) / 2;
+  if (Number.isNaN(delta)) return { hue: NaN, saturation: NaN };
+  if (delta === 0) return { hue: 0, saturation: 0 };
+  const saturation = delta / (1 - Math.abs(2 * lightness - 1));
+  let hue: number;
+  if (max === r) hue = ((g - b) / delta) % 6;
+  else if (max === g) hue = (b - r) / delta + 2;
+  else hue = (r - g) / delta + 4;
+  return { hue: (hue * 60 + 360) % 360, saturation };
+}
+
+// 옛 청록 범위는 색상각 116 이상 215 이하다. 채도가 0.10 미만이면 범위 밖으로 본다
+export function isOutsideOldTeal(rgb: Rgb): boolean {
+  const { hue, saturation } = hueAndSaturation(rgb);
+  return saturation < 0.1 || hue < 116 || hue > 215;
+}
+
+// 채널 셋 가운데 두 색이 가장 크게 다른 차이
+export function maxChannelDiff(a: Rgb, b: Rgb): number {
+  return Math.max(
+    Math.abs(a[0] - b[0]),
+    Math.abs(a[1] - b[1]),
+    Math.abs(a[2] - b[2]),
+  );
+}
+
+// WCAG 2 상대 휘도
+export function relativeLuminance(rgb: Rgb): number {
+  const [r, g, b] = rgb.map((channel) => {
+    const value = channel / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+// WCAG 2 대비(1~21)
+export function contrastRatio(a: Rgb, b: Rgb): number {
+  const first = relativeLuminance(a);
+  const second = relativeLuminance(b);
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+}
+
+// 요소에서 html 까지 올라가며 모은 바탕색 글자(chain)에서 놓인 면의 색을 고른다.
+// 알파가 1 인 첫 값, 없으면 body 값, body 도 투명하면 html 값이다
+export function surfaceFromChain(chain: string[]): Rgb {
+  if (chain.length === 0) return [NaN, NaN, NaN];
+  for (const text of chain) {
+    const color = parseColor(text);
+    if (color.alpha >= 1) return color.channels;
+  }
+  const body = parseColor(chain[chain.length - 2] ?? chain[chain.length - 1]);
+  if (body.alpha > 0) return body.channels;
+  return parseColor(chain[chain.length - 1]).channels;
+}
+
+// 첫 요소의 계산된 스타일 값을 이름별로 모은다. 요소가 없으면 빈 글자로 채워 던지지 않는다
+export async function readStyle(
+  locator: Locator,
+  props: string[],
+): Promise<Record<string, string>> {
+  const values = await locator.evaluateAll(
+    (elements, names) =>
+      names.map((name) => {
+        const element = elements[0];
+        if (!element) return "";
+        const style = getComputedStyle(element) as unknown as Record<
+          string,
+          unknown
+        >;
+        return String(style[name] ?? "");
+      }),
+    props,
+  );
+  return Object.fromEntries(props.map((name, index) => [name, values[index]]));
+}
+
+// 첫 요소가 놓인 면의 색. outer 를 주면 요소 자신은 빼고 부모부터 센다(칸의 바깥 면)
+export async function surfaceColorOf(
+  locator: Locator,
+  options: { outer?: boolean } = {},
+): Promise<Rgb> {
+  const chain = await locator.evaluateAll((elements, outer) => {
+    const first = elements[0];
+    const colors: string[] = [];
+    if (!first) return colors;
+    let node: Element | null = outer ? first.parentElement : first;
+    for (; node; node = node.parentElement) {
+      colors.push(getComputedStyle(node).backgroundColor);
+    }
+    return colors;
+  }, options.outer === true);
+  return surfaceFromChain(chain);
+}
+
+// 글자 대비 시험 도우미. 화면에서 값을 재서 돌려줄 뿐 단언하지 않는다
+
+export interface TextSample {
+  // 가장 가까운 data-ux-key(요소 자신이거나 조상). 없으면 빈 글자
+  key: string;
+  tag: string;
+  // 요소가 직접 가진 글자 노드를 이어 공백을 접은 글
+  text: string;
+  color: string;
+  fontSize: string;
+  // 요소에서 html 까지 올라가며 모은 backgroundColor 글자(surfaceFromChain 입력)
+  chain: string[];
+}
+
+// body 안에서 화면에 그려진 글자 요소 전부. 보임은 경계 상자 기준이다(position 이 fixed 인 요소는
+// offsetParent 가 null 이라 그 기준을 쓰면 빠진다). 공백뿐인 글자 노드, script·style·noscript·option,
+// 비활성 컨트롤과 그 자손은 뺀다
+export async function sampleVisibleText(page: Page): Promise<TextSample[]> {
+  return page.evaluate(() => {
+    const skipped = new Set(["script", "style", "noscript", "option"]);
+    const samples: TextSample[] = [];
+    const elements = [
+      document.body,
+      ...Array.from(document.body.querySelectorAll("*")),
+    ];
+    for (const element of elements) {
+      const tag = element.tagName.toLowerCase();
+      if (skipped.has(tag)) continue;
+      const text = Array.from(element.childNodes)
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent ?? "")
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (text === "") continue;
+      if (element.closest(':disabled, [aria-disabled="true"]')) continue;
+      const box = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      if (
+        element.getClientRects().length === 0 ||
+        box.width <= 0 ||
+        box.height <= 0 ||
+        style.visibility === "hidden"
+      ) {
+        continue;
+      }
+      const chain: string[] = [];
+      for (
+        let node: Element | null = element;
+        node;
+        node = node.parentElement
+      ) {
+        chain.push(getComputedStyle(node).backgroundColor);
+      }
+      samples.push({
+        key:
+          element.closest("[data-ux-key]")?.getAttribute("data-ux-key") ?? "",
+        tag,
+        text,
+        color: style.color,
+        fontSize: style.fontSize,
+        chain,
+      });
+    }
+    return samples;
+  });
+}
+
+export interface FocusRing {
+  // outlineStyle·outlineWidth·outlineOffset 계산값 글자. 요소가 없으면 빈 글자
+  style: string;
+  width: string;
+  offset: string;
+  color: string;
+  // 요소에서 html 까지 모은 backgroundColor 글자. chain.slice(1) 이 링의 바깥 면 입력이다
+  chain: string[];
+}
+
+// Tab 을 한 번 눌러 키보드 방식 포커스로 바꾼 뒤 요소에 focus() 하고 링 값을 잰다.
+// 마우스로 누른 뒤의 스크립트 focus() 는 :focus-visible 을 안 켜는 경우가 있어서다.
+// 요소가 없으면 던지지 않고 빈 값을 돌려준다(부르는 시험이 먼저 보임을 단언한다)
+export async function focusRingOf(
+  page: Page,
+  locator: Locator,
+): Promise<FocusRing> {
+  await page.keyboard.press("Tab");
+  const ring = await locator.evaluateAll((elements) => {
+    const element = elements[0];
+    if (!(element instanceof HTMLElement)) return null;
+    element.focus();
+    const style = getComputedStyle(element);
+    const chain: string[] = [];
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      chain.push(getComputedStyle(node).backgroundColor);
+    }
+    return {
+      style: style.outlineStyle,
+      width: style.outlineWidth,
+      offset: style.outlineOffset,
+      color: style.outlineColor,
+      chain,
+    };
+  });
+  return ring ?? { style: "", width: "", offset: "", color: "", chain: [] };
+}
+
+// 치수·순서·줄 길이 도우미. 값을 재서 돌려줄 뿐 단언하지 않는다.
+// 요소가 없어도 던지지 않고 빈 배열·NaN·거짓을 돌려줘 뒤 단언이 예외가 아니라 실패로 끝나게 한다
+
+export type Box = {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  width: number;
+  height: number;
+};
+
+// 일치한 요소마다 경계 상자(뷰포트 기준)를 문서 순서대로 돌려준다
+export async function boxesOf(locator: Locator): Promise<Box[]> {
+  return locator.evaluateAll((elements) =>
+    elements.map((element) => {
+      const { left, right, top, bottom, width, height } =
+        element.getBoundingClientRect();
+      return { left, right, top, bottom, width, height };
+    }),
+  );
+}
+
+// 상자들이 가로로 걸친 폭: right 최댓값에서 left 최솟값을 뺀다. 상자가 없으면 NaN
+export function spanOf(boxes: Box[]): number {
+  if (boxes.length === 0) return NaN;
+  return (
+    Math.max(...boxes.map((box) => box.right)) -
+    Math.min(...boxes.map((box) => box.left))
+  );
+}
+
+// 각 locator 의 첫 요소가 앞에서 뒤로 문서 순서대로 놓였는지. 요소가 하나라도 없으면 거짓
+export async function documentOrderHolds(
+  page: Page,
+  locators: Locator[],
+): Promise<boolean> {
+  const handles: ElementHandle[] = [];
+  for (const locator of locators) {
+    const [handle] = await locator.first().elementHandles();
+    if (!handle) return false;
+    handles.push(handle);
+  }
+  return page.evaluate(
+    (nodes) =>
+      nodes.every((node, index) => {
+        const previous = nodes[index - 1];
+        return (
+          previous === undefined ||
+          (previous.compareDocumentPosition(node) &
+            Node.DOCUMENT_POSITION_FOLLOWING) !==
+            0
+        );
+      }),
+    handles,
+  );
+}
+
+// 가로 넘침이 없는지: 문서 가로 길이가 창 너비 이하인가
+export async function pageFitsWidth(page: Page): Promise<boolean> {
+  return page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+}
+
+// 일치한 요소마다 안 글자를 하나씩 Range 로 재서 같은 top(2px 안)인 글자를 한 줄로 묶고
+// 가장 긴 줄의 글자 수를 돌려준다. 너비 0 인 글자(줄 끝에서 접힌 공백)는 세지 않는다.
+// 글자를 하나도 못 잰 요소는 0 이다
+export async function longestLineLengths(locator: Locator): Promise<number[]> {
+  return locator.evaluateAll((elements) =>
+    elements.map((element) => {
+      const lines: { top: number; count: number }[] = [];
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = node.textContent ?? "";
+        for (let index = 0; index < text.length; index += 1) {
+          const range = document.createRange();
+          range.setStart(node, index);
+          range.setEnd(node, index + 1);
+          const rect = Array.from(range.getClientRects()).find(
+            (item) => item.width > 0,
+          );
+          if (!rect) continue;
+          const line = lines.find((item) => Math.abs(item.top - rect.top) <= 2);
+          if (line) line.count += 1;
+          else lines.push({ top: rect.top, count: 1 });
+        }
+      }
+      return Math.max(0, ...lines.map((line) => line.count));
+    }),
+  );
+}
+
+// 고정 요소·포커스 순회 도우미. 값을 재서 돌려줄 뿐 단언하지 않는다.
+// 요소가 없어도 던지지 않고 빈 배열·빈 글자를 돌려줘 뒤 단언이 예외가 아니라 실패로 끝나게 한다
+
+export interface FixedElement {
+  // 요소 자신의 data-ux-key. 없으면 빈 글자
+  key: string;
+  tag: string;
+  position: string;
+  box: Box;
+}
+
+// position 이 fixed 나 sticky 이고 경계 상자 높이가 0 보다 큰 요소 전부(테스트 계획 1절의 고정 요소 뜻)
+export async function fixedElements(page: Page): Promise<FixedElement[]> {
+  return page.evaluate(() =>
+    Array.from(document.querySelectorAll("*")).flatMap((element) => {
+      const position = getComputedStyle(element).position;
+      if (position !== "fixed" && position !== "sticky") return [];
+      const { left, right, top, bottom, width, height } =
+        element.getBoundingClientRect();
+      if (height <= 0) return [];
+      return [
+        {
+          key: element.getAttribute("data-ux-key") ?? "",
+          tag: element.tagName.toLowerCase(),
+          position,
+          box: { left, right, top, bottom, width, height },
+        },
+      ];
+    }),
+  );
+}
+
+// 두 경계 상자의 교집합 넓이가 0 보다 크면 겹친 것이다
+export function boxesIntersect(a: Box, b: Box): boolean {
+  return (
+    Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0 &&
+    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0
+  );
+}
+
+// 뷰포트에 걸친 button·input·select·textarea·a 가운데 고정 요소의 자손이 아닌 것이
+// 고정 요소와 겹치면 그 설명(태그, 키나 글, 겹친 고정 요소)을 모아 돌려준다. 안 겹치면 빈 배열
+export async function controlsOverlappingFixed(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const fixed = Array.from(document.querySelectorAll("*"))
+      .filter((element) => {
+        const position = getComputedStyle(element).position;
+        return (
+          (position === "fixed" || position === "sticky") &&
+          element.getBoundingClientRect().height > 0
+        );
+      })
+      .map((element) => ({ element, box: element.getBoundingClientRect() }));
+    const overlaps = (a: DOMRect, b: DOMRect) =>
+      Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0 &&
+      Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0;
+    const described: string[] = [];
+    for (const control of document.querySelectorAll(
+      "button, input, select, textarea, a",
+    )) {
+      const box = control.getBoundingClientRect();
+      if (
+        control.getClientRects().length === 0 ||
+        box.width <= 0 ||
+        box.height <= 0 ||
+        getComputedStyle(control).visibility === "hidden"
+      ) {
+        continue;
+      }
+      const inViewport =
+        box.bottom > 0 &&
+        box.top < window.innerHeight &&
+        box.right > 0 &&
+        box.left < window.innerWidth;
+      if (!inViewport) continue;
+      if (fixed.some((item) => item.element.contains(control))) continue;
+      const hit = fixed.find((item) => overlaps(box, item.box));
+      if (!hit) continue;
+      const name = (element: Element) =>
+        element.getAttribute("data-ux-key") ?? element.tagName.toLowerCase();
+      const text = (control.textContent ?? "").replace(/\s+/g, " ").trim();
+      described.push(
+        `${control.tagName.toLowerCase()} ${name(control)} ${text.slice(0, 20)} 가 고정 요소 ${name(hit.element)} 와 겹침`,
+      );
+    }
+    return described;
+  });
+}
+
+export interface FocusSnapshot {
+  // html 아래 형제 순번을 이은 글자. 같은 요소인지 견주는 데 쓴다
+  path: string;
+  // 요소 자신이거나 가장 가까운 조상의 data-ux-key. 없으면 빈 글자
+  key: string;
+  tag: string;
+  // 포커스가 body(나 html)에 있다. 가리키는 요소가 없는 것과 같다
+  isBody: boolean;
+  outlineStyle: string;
+  outlineWidth: string;
+  box: Box;
+  // 포커스 요소가 bandKey 요소 안(자신 포함)에 있다
+  inBand: boolean;
+  // 같은 순간 고정 요소 가운데 포커스 요소를 품지 않은 것의 상자
+  fixedBoxes: Box[];
+}
+
+// 지금 포커스를 받은 요소와 같은 순간의 고정 요소 상자들을 잰다. 포커스가 스크롤을 일으켜도
+// 위치가 멈춘 뒤 재려고 스크롤 위치가 두 번 같아질 때까지(최대 열 번) 30ms 씩 기다린다
+export async function focusSnapshot(
+  page: Page,
+  bandKey: string,
+): Promise<FocusSnapshot> {
+  return page.evaluate(async (band) => {
+    let previous = [window.scrollX, window.scrollY];
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      const current = [window.scrollX, window.scrollY];
+      if (current[0] === previous[0] && current[1] === previous[1]) break;
+      previous = current;
+    }
+    const element = document.activeElement ?? document.body;
+    const parts: string[] = [];
+    for (
+      let node: Element | null = element;
+      node && node !== document.documentElement;
+      node = node.parentElement
+    ) {
+      const siblings = node.parentElement
+        ? Array.from(node.parentElement.children)
+        : [];
+      parts.push(`${node.tagName.toLowerCase()}:${siblings.indexOf(node)}`);
+    }
+    const { left, right, top, bottom, width, height } =
+      element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    const fixedBoxes = Array.from(document.querySelectorAll("*"))
+      .filter((candidate) => {
+        const position = getComputedStyle(candidate).position;
+        return (
+          (position === "fixed" || position === "sticky") &&
+          candidate.getBoundingClientRect().height > 0 &&
+          !candidate.contains(element)
+        );
+      })
+      .map((candidate) => {
+        const rect = candidate.getBoundingClientRect();
+        return {
+          left: rect.left,
+          right: rect.right,
+          top: rect.top,
+          bottom: rect.bottom,
+          width: rect.width,
+          height: rect.height,
+        };
+      });
+    return {
+      path: parts.reverse().join(">"),
+      key: element.closest("[data-ux-key]")?.getAttribute("data-ux-key") ?? "",
+      tag: element.tagName.toLowerCase(),
+      isBody: element === document.body || element === document.documentElement,
+      outlineStyle: style.outlineStyle,
+      outlineWidth: style.outlineWidth,
+      box: { left, right, top, bottom, width, height },
+      inBand: element.closest(`[data-ux-key="${band}"]`) !== null,
+      fixedBoxes,
+    };
+  }, bandKey);
 }
