@@ -15,7 +15,7 @@ const FORMAT_ERROR =
   "이메일 형식이 맞지 않습니다. name@example.com 처럼 @ 뒤에 도메인까지 적어 주세요.";
 
 const fieldClass =
-  "h-11 w-full rounded-control bg-raised px-3 text-body text-ink outline-none placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-action";
+  "h-11 w-full rounded-control bg-raised px-3 text-body text-ink placeholder:text-ink-muted";
 
 // 출시 알림 사전 등록. 저장이 실패해도 적은 이메일은 칸에 그대로 둔다.
 // 퇴실 페이지에서 들어와(source=moveout) 등록에 성공하면 moveout_preregister_submit 도 보낸다
@@ -174,7 +174,7 @@ export function PreregForm({
             type="submit"
             disabled={loading}
             data-ux-key={uxKeys.multiUnitUtilitySplitterI203PreregSubmit}
-            className="h-13 w-full rounded-control bg-action text-body font-bold text-on-action outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:bg-divider disabled:text-ink-muted"
+            className="h-13 w-full rounded-control border border-on-action bg-action text-body font-bold text-on-action disabled:border-divider disabled:bg-divider disabled:text-ink-muted"
           >
             {loading ? "신청 보내는 중" : "출시 알림 신청"}
           </button>
