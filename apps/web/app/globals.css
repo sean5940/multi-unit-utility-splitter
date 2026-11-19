@@ -189,6 +189,65 @@
   padding-inline: var(--frame-pad);
 }
 
+/* 정산 입력 배치. DOM 순서는 어느 폭에서나 제목 줄 → 고지서 → 호실이고 grid 로 자리만 바꾼다.
+   폭 960 미만은 한 단, 960 이상은 제목 줄이 두 단에 걸치고 344px 고지서 단 + 48px + 호실 단이다 */
+@layer components {
+  .settle-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title next"
+      "desc desc"
+      "files files";
+    column-gap: 12px;
+    align-items: center;
+  }
+
+  .settle-title {
+    grid-area: title;
+  }
+
+  .settle-next {
+    grid-area: next;
+  }
+
+  .settle-desc {
+    grid-area: desc;
+  }
+
+  .settle-files {
+    grid-area: files;
+  }
+
+  @media (width >= 960px) {
+    .settle-layout {
+      display: grid;
+      grid-template-columns: var(--bill-col) minmax(0, 1fr);
+      grid-template-areas:
+        "head head"
+        "bill units";
+      column-gap: 48px;
+      align-items: start;
+    }
+
+    .settle-head {
+      grid-area: head;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      grid-template-areas:
+        "title next files"
+        "desc desc desc";
+    }
+
+    .settle-bill {
+      grid-area: bill;
+    }
+
+    .settle-units {
+      grid-area: units;
+    }
+  }
+}
+
 /* 넓은 화면에서도 본문 문단 한 줄이 80자를 넘지 않게 한다 */
 @layer base {
   main p {

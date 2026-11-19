@@ -2,18 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect, useId, useRef, useState } from "react";
 import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
-import {
-  getConsent,
   hasNextMonthStarted,
   maybeTrackCycleReturn,
-  subscribeConsent,
   track,
   trackHistoryDoorClick,
   trackMidmonthDoorClick,
@@ -44,13 +36,13 @@ import {
   type PrevTotalHint,
 } from "../../lib/storage";
 import { uxKeys } from "../../lib/ux-keys";
-import { ConsentBanner } from "../consent-banner";
+import { ActionBar } from "../action-bar";
 import { HistoryDoor } from "../history-door";
 import { MidmonthDoor } from "../midmonth-door";
+import { PageShell } from "../page-shell";
 import { SettlementFileBar } from "../settlement-file-bar";
 import { SubscribeDialog, type SubscribeVariant } from "../subscribe-dialog";
 import { BottomBar } from "./bottom-bar";
-import { BottomDock } from "./bottom-dock";
 import {
   BILL_TOTAL_MAX_DIGITS,
   fromInput,
@@ -140,16 +132,6 @@ function initialState(hydrated: boolean): {
   };
 }
 
-function hasAnyInput(form: FormState): boolean {
-  return (
-    form.billTotal !== "" ||
-    form.billUsage !== "" ||
-    form.units.some(
-      (unit) => unit.name !== "" || unit.prev !== "" || unit.curr !== "",
-    )
-  );
-}
-
 export function SettlementForm({ hydrated }: { hydrated: boolean }) {
   const id = useId();
   const router = useRouter();
@@ -172,11 +154,6 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
   // 동의 전에 시작한 계산을 동의 뒤에 다시 세지 않는다.
   // 퇴실 페이지에서 넘어온 표지도 이때 한 번만 읽으므로 moveout_main_calc_start 도 같다
   const calcStartedRef = useRef(false);
-  const consent = useSyncExternalStore(
-    subscribeConsent,
-    getConsent,
-    () => undefined,
-  );
 
   const currentInput = toInput(form);
   const outcome = splitBill(currentInput);
@@ -203,9 +180,6 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
     ]
       .filter((value) => value !== null)
       .join(" ") || undefined;
-  // 빈 첫 화면에서는 동의 띠만 보이고, 띠를 닫거나 무엇이든 넣으면 하단 바가 보인다
-  const consentDecided = consent === "granted" || consent === "denied";
-  const showBar = hasAnyInput(form) || consentDecided;
 
   // 서버 키 폼의 빈 값이 저장소를 덮지 않게 hydration 뒤에만 쓴다
   useEffect(() => {
@@ -331,253 +305,273 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
   }
 
   return (
-    <>
-      <header className="flex items-center justify-between gap-3">
-        <h1 className="text-title font-bold">공과금 정산</h1>
-        {hasSaved && (
-          <button
-            type="button"
-            data-ux-key={uxKeys.multiUnitUtilitySplitterI201NextMonth}
-            onClick={handleStartNextMonth}
-            className="h-11 shrink-0 rounded-control border border-hairline bg-raised px-4 text-body font-medium text-ink"
-          >
-            다음 달 정산 시작
-          </button>
-        )}
-      </header>
-      {!hasSaved && (
-        <p className="mt-2 text-body text-ink-muted">
-          고지서 총액과 호실 눈금을 넣으면 호실별 금액이 나옵니다.
-        </p>
-      )}
-      <SettlementFileBar
-        input={currentInput}
-        onImport={importSettlement}
-        onExportBlocked={blockExport}
-        exportDescribedBy={monthBlocked ? monthErrorId : undefined}
-      />
-
-      <section className="mt-6 flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-month`} className={labelClass}>
-            정산 월
-          </label>
-          <input
-            ref={monthRef}
-            id={`${id}-month`}
-            data-ux-key={uxKeys.multiUnitUtilitySplitterI201BillMonth}
-            type="month"
-            value={form.month}
-            aria-invalid={monthBlocked || undefined}
-            aria-describedby={monthBlocked ? monthErrorId : undefined}
-            onChange={(event) => changeMonth(event.target.value)}
-            className={`${fieldBaseClass} ${
-              monthBlocked ? errorBorderClass : fieldBorderClass
-            }`}
-          />
-        </div>
-        <Segmented
-          label="공과금"
-          options={UTILITY_OPTIONS}
-          value={form.utility}
-          onSelect={(utility) => update({ utility })}
-        />
-        {/* 정산 월·공과금 줄 아래. 묶음 사이 간격을 줄여 라벨과 칸 사이만큼 붙인다 */}
-        {monthBlocked && (
-          <p
-            id={monthErrorId}
-            role="alert"
-            data-ux-key={uxKeys.multiUnitUtilitySplitterI402MonthError}
-            className="-mt-3 flex gap-1.5 text-label text-error"
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 20 20"
-              className="mt-px size-5 shrink-0"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.75}
-              strokeLinecap="round"
-            >
-              <circle cx="10" cy="10" r="7.25" />
-              <path d="M10 6.25v4.5M10 13.75v.01" />
-            </svg>
-            {MONTH_ERROR}
-          </p>
-        )}
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-total`} className={labelClass}>
-            고지서 총액(원)
-          </label>
-          <input
-            id={`${id}-total`}
-            data-ux-key={uxKeys.multiUnitUtilitySplitterI201BillTotal}
-            type="text"
-            inputMode="numeric"
-            autoComplete="off"
-            value={formatThousands(form.billTotal)}
-            aria-describedby={billTotalDescribedBy}
-            onChange={(event) =>
-              update({
-                billTotal: sanitizeDigits(
-                  event.target.value,
-                  BILL_TOTAL_MAX_DIGITS,
-                ),
-              })
-            }
-            className={`${fieldClass} text-right tabular-nums`}
-          />
-          {prevTotal !== null && (
-            <p
-              id={prevTotalId}
-              data-ux-key={uxKeys.multiUnitUtilitySplitterI501PrevTotalHint}
-              className="text-meta break-keep text-ink-muted tabular-nums"
-            >
-              {`지난달 총액 ${formatWon(prevTotal)}`}
-            </p>
-          )}
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-usage`} className={labelClass}>
-            고지서 사용량
-          </label>
-          <input
-            id={`${id}-usage`}
-            data-ux-key={uxKeys.multiUnitUtilitySplitterI201BillUsage}
-            type="text"
-            inputMode="numeric"
-            autoComplete="off"
-            value={form.billUsage}
-            placeholder="공용분 분리 때"
-            aria-invalid={usageSumExceeded || undefined}
-            aria-describedby={usageSumExceeded ? usageErrorId : undefined}
-            onChange={(event) =>
-              update({
-                billUsage: sanitizeDigits(
-                  event.target.value,
-                  READING_MAX_DIGITS,
-                ),
-              })
-            }
-            className={`${fieldBaseClass} ${
-              usageSumExceeded ? errorBorderClass : fieldBorderClass
-            } text-right tabular-nums`}
-          />
-          {usageSumExceeded && (
-            <FieldError
-              id={usageErrorId}
-              uxKey={uxKeys.multiUnitUtilitySplitterI201UsageSumError}
-              message={USAGE_SUM_ERROR}
-            />
-          )}
-        </div>
-        <Segmented
-          label="배분 방식"
-          options={METHOD_OPTIONS}
-          value={form.method}
-          onSelect={(method) => update({ method })}
-        />
-      </section>
-
-      <section className="mt-6" aria-labelledby={`${id}-units`}>
-        <div className="flex items-center gap-2">
-          <h2 id={`${id}-units`} className="text-section font-bold">
-            호실
-          </h2>
-          <span className="rounded-full border border-hairline px-2.5 py-0.5 text-meta text-ink-muted">
-            무료로 4호실까지
-          </span>
-        </div>
-        <div className="mt-3 border-t-2 border-ink">
-          <ul className="divide-y divide-divider">
-            {form.units.map((unit, index) => (
-              <UnitRow
-                key={unit.id}
-                index={index}
-                unit={unit}
-                canRemove={form.units.length > 1}
-                readingDecreased={decreasedUnits.has(index)}
-                result={result ? result.units[index] : null}
-                onChange={(field, value) => changeUnit(unit.id, field, value)}
-                onRemove={() => removeUnit(unit.id)}
+    <PageShell
+      contentKey={uxKeys.epic2026111901Content}
+      actionBar={
+        <ActionBar uxKey={uxKeys.epic2026111901ActionBar}>
+          {historyDoorShown && (
+            <div className="pt-2">
+              <HistoryDoor
+                placement="next_month"
+                uxKey={uxKeys.multiUnitUtilitySplitterI601HistoryDoor}
+                buttonRef={doorRef}
+                onOpen={openHistory}
               />
-            ))}
-          </ul>
-          {/* 기다리는 상태라 오류 색·아이콘을 쓰지 않는다 */}
-          {awaitingTotal && (
-            <p
-              id={totalWaitId}
-              role="status"
-              data-ux-key={uxKeys.multiUnitUtilitySplitterI501TotalWait}
-              className="border-t border-divider py-3 text-label break-keep text-ink-muted"
-            >
-              고지서 총액을 넣으면 호실 금액이 나옵니다.
-            </p>
+            </div>
           )}
-        </div>
-        <button
-          type="button"
-          ref={unitAddRef}
-          data-ux-key={uxKeys.multiUnitUtilitySplitterI201UnitAdd}
-          onClick={addUnit}
-          className="mt-3 h-11 w-full rounded-control border border-hairline bg-raised text-body font-medium text-ink"
-        >
-          호실 추가
-        </button>
-      </section>
-
-      {(decreasedUnits.size > 0 || usageSumExceeded) && (
-        <p className="mt-6 text-body text-ink">
-          표시한 칸을 고치면 호실 금액이 나옵니다.
-        </p>
-      )}
-      {result &&
-        result.commonAmount !== null &&
-        result.commonUsage !== null &&
-        result.commonPerUnit !== null && (
-          <p
-            data-ux-key={uxKeys.multiUnitUtilitySplitterI201CommonShare}
-            className="mt-6 text-body text-ink tabular-nums"
-          >
-            {`공용분 ${formatWon(result.commonAmount)}(사용량 ${result.commonUsage})을 호실마다 ${formatWon(result.commonPerUnit)}씩 더했습니다.`}
-          </p>
-        )}
-      <p className="mt-6 text-label text-ink-muted">
-        사설 계량기 눈금으로 나눈 참고 금액입니다.
-      </p>
-      <div className="mt-6">
-        <MidmonthDoor ref={midmonthDoorRef} onOpen={openMidmonth} />
-      </div>
-      <p className="mt-2 text-body break-keep text-ink-muted">
-        달 중간에 나가는 호실이 있으면{" "}
-        <Link
-          href={MOVEOUT_PATH}
-          data-ux-key={uxKeys.multiUnitUtilitySplitterI302MoveoutLink}
-          className="inline-flex min-h-11 items-center rounded-control font-medium text-ink underline underline-offset-4"
-        >
-          퇴실 일할 계산기
-        </Link>
-      </p>
-
-      <BottomDock>
-        <ConsentBanner />
-        {historyDoorShown && (
-          <div className="px-4 pt-3">
-            <HistoryDoor
-              placement="next_month"
-              uxKey={uxKeys.multiUnitUtilitySplitterI601HistoryDoor}
-              buttonRef={doorRef}
-              onOpen={openHistory}
-            />
-          </div>
-        )}
-        {showBar && (
           <BottomBar
             total={result ? result.total : null}
             onOpenNotice={openNotice}
           />
-        )}
-      </BottomDock>
+        </ActionBar>
+      }
+    >
+      {/* 폭 960 이상에서는 제목 줄이 두 단에 걸치고 고지서 단과 호실 단이 나란히 선다
+          (globals.css 의 settle-layout). DOM 순서는 폰과 같다 */}
+      <div className="settle-layout">
+        <div className="settle-head">
+          <h1
+            data-ux-key={uxKeys.epic2026111901ScreenTitle}
+            tabIndex={-1}
+            className="settle-title text-title font-bold"
+          >
+            공과금 정산
+          </h1>
+          {hasSaved && (
+            <button
+              type="button"
+              data-ux-key={uxKeys.multiUnitUtilitySplitterI201NextMonth}
+              onClick={handleStartNextMonth}
+              className="settle-next h-11 shrink-0 rounded-control border border-hairline bg-raised px-4 text-body font-medium text-ink"
+            >
+              다음 달 정산 시작
+            </button>
+          )}
+          {!hasSaved && (
+            <p className="settle-desc mt-2 text-body text-ink-muted">
+              고지서 총액과 호실 눈금을 넣으면 호실별 금액이 나옵니다.
+            </p>
+          )}
+          <div className="settle-files">
+            <SettlementFileBar
+              input={currentInput}
+              onImport={importSettlement}
+              onExportBlocked={blockExport}
+              exportDescribedBy={monthBlocked ? monthErrorId : undefined}
+            />
+          </div>
+        </div>
+
+        <section className="settle-bill mt-6 flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${id}-month`} className={labelClass}>
+              정산 월
+            </label>
+            <input
+              ref={monthRef}
+              id={`${id}-month`}
+              data-ux-key={uxKeys.multiUnitUtilitySplitterI201BillMonth}
+              type="month"
+              value={form.month}
+              aria-invalid={monthBlocked || undefined}
+              aria-describedby={monthBlocked ? monthErrorId : undefined}
+              onChange={(event) => changeMonth(event.target.value)}
+              className={`${fieldBaseClass} ${
+                monthBlocked ? errorBorderClass : fieldBorderClass
+              }`}
+            />
+          </div>
+          <Segmented
+            label="공과금"
+            options={UTILITY_OPTIONS}
+            value={form.utility}
+            onSelect={(utility) => update({ utility })}
+          />
+          {/* 정산 월·공과금 줄 아래. 묶음 사이 간격을 줄여 라벨과 칸 사이만큼 붙인다 */}
+          {monthBlocked && (
+            <p
+              id={monthErrorId}
+              role="alert"
+              data-ux-key={uxKeys.multiUnitUtilitySplitterI402MonthError}
+              className="-mt-3 flex gap-1.5 text-label text-error"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 20 20"
+                className="mt-px size-5 shrink-0"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.75}
+                strokeLinecap="round"
+              >
+                <circle cx="10" cy="10" r="7.25" />
+                <path d="M10 6.25v4.5M10 13.75v.01" />
+              </svg>
+              {MONTH_ERROR}
+            </p>
+          )}
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${id}-total`} className={labelClass}>
+              고지서 총액(원)
+            </label>
+            <input
+              id={`${id}-total`}
+              data-ux-key={uxKeys.multiUnitUtilitySplitterI201BillTotal}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              value={formatThousands(form.billTotal)}
+              aria-describedby={billTotalDescribedBy}
+              onChange={(event) =>
+                update({
+                  billTotal: sanitizeDigits(
+                    event.target.value,
+                    BILL_TOTAL_MAX_DIGITS,
+                  ),
+                })
+              }
+              className={`${fieldClass} text-right tabular-nums`}
+            />
+            {prevTotal !== null && (
+              <p
+                id={prevTotalId}
+                data-ux-key={uxKeys.multiUnitUtilitySplitterI501PrevTotalHint}
+                className="text-meta break-keep text-ink-muted tabular-nums"
+              >
+                {`지난달 총액 ${formatWon(prevTotal)}`}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${id}-usage`} className={labelClass}>
+              고지서 사용량
+            </label>
+            <input
+              id={`${id}-usage`}
+              data-ux-key={uxKeys.multiUnitUtilitySplitterI201BillUsage}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              value={form.billUsage}
+              placeholder="공용분 분리 때"
+              aria-invalid={usageSumExceeded || undefined}
+              aria-describedby={usageSumExceeded ? usageErrorId : undefined}
+              onChange={(event) =>
+                update({
+                  billUsage: sanitizeDigits(
+                    event.target.value,
+                    READING_MAX_DIGITS,
+                  ),
+                })
+              }
+              className={`${fieldBaseClass} ${
+                usageSumExceeded ? errorBorderClass : fieldBorderClass
+              } text-right tabular-nums`}
+            />
+            {usageSumExceeded && (
+              <FieldError
+                id={usageErrorId}
+                uxKey={uxKeys.multiUnitUtilitySplitterI201UsageSumError}
+                message={USAGE_SUM_ERROR}
+              />
+            )}
+          </div>
+          <Segmented
+            label="배분 방식"
+            options={METHOD_OPTIONS}
+            value={form.method}
+            onSelect={(method) => update({ method })}
+          />
+        </section>
+
+        <div className="settle-units">
+          <section className="mt-6" aria-labelledby={`${id}-units`}>
+            <div className="flex items-center gap-2">
+              <h2
+                id={`${id}-units`}
+                data-ux-key={uxKeys.epic2026111901UnitTitle}
+                className="text-section font-bold"
+              >
+                호실
+              </h2>
+              <span className="rounded-full border border-hairline px-2.5 py-0.5 text-meta text-ink-muted">
+                무료로 4호실까지
+              </span>
+            </div>
+            <div className="mt-3 border-t-2 border-ink">
+              <ul className="divide-y divide-divider">
+                {form.units.map((unit, index) => (
+                  <UnitRow
+                    key={unit.id}
+                    index={index}
+                    unit={unit}
+                    canRemove={form.units.length > 1}
+                    readingDecreased={decreasedUnits.has(index)}
+                    result={result ? result.units[index] : null}
+                    onChange={(field, value) =>
+                      changeUnit(unit.id, field, value)
+                    }
+                    onRemove={() => removeUnit(unit.id)}
+                  />
+                ))}
+              </ul>
+              {/* 기다리는 상태라 오류 색·아이콘을 쓰지 않는다 */}
+              {awaitingTotal && (
+                <p
+                  id={totalWaitId}
+                  role="status"
+                  data-ux-key={uxKeys.multiUnitUtilitySplitterI501TotalWait}
+                  className="border-t border-divider py-3 text-label break-keep text-ink-muted"
+                >
+                  고지서 총액을 넣으면 호실 금액이 나옵니다.
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              ref={unitAddRef}
+              data-ux-key={uxKeys.multiUnitUtilitySplitterI201UnitAdd}
+              onClick={addUnit}
+              className="mt-3 h-11 w-full rounded-control border border-hairline bg-raised text-body font-medium text-ink"
+            >
+              호실 추가
+            </button>
+          </section>
+
+          {(decreasedUnits.size > 0 || usageSumExceeded) && (
+            <p className="mt-6 text-body text-ink">
+              표시한 칸을 고치면 호실 금액이 나옵니다.
+            </p>
+          )}
+          {result &&
+            result.commonAmount !== null &&
+            result.commonUsage !== null &&
+            result.commonPerUnit !== null && (
+              <p
+                data-ux-key={uxKeys.multiUnitUtilitySplitterI201CommonShare}
+                className="mt-6 text-body text-ink tabular-nums"
+              >
+                {`공용분 ${formatWon(result.commonAmount)}(사용량 ${result.commonUsage})을 호실마다 ${formatWon(result.commonPerUnit)}씩 더했습니다.`}
+              </p>
+            )}
+          <p className="mt-6 text-label text-ink-muted">
+            사설 계량기 눈금으로 나눈 참고 금액입니다.
+          </p>
+          <div className="mt-6">
+            <MidmonthDoor ref={midmonthDoorRef} onOpen={openMidmonth} />
+          </div>
+          <p className="mt-2 text-body break-keep text-ink-muted">
+            달 중간에 나가는 호실이 있으면{" "}
+            <Link
+              href={MOVEOUT_PATH}
+              data-ux-key={uxKeys.multiUnitUtilitySplitterI302MoveoutLink}
+              className="inline-flex min-h-11 items-center rounded-control font-medium text-ink underline underline-offset-4"
+            >
+              퇴실 일할 계산기
+            </Link>
+          </p>
+        </div>
+      </div>
       {dialog && (
         <SubscribeDialog
           variant={dialog}
@@ -591,7 +585,7 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
           onClose={() => setDialog(null)}
         />
       )}
-    </>
+    </PageShell>
   );
 }
 

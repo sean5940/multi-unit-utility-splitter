@@ -12,9 +12,14 @@ export function BottomBar({
   onOpenNotice: () => void;
 }) {
   return (
-    <div className="flex items-center gap-4 px-4 py-3">
+    <div className="flex items-center gap-4 py-2 wide:justify-end">
       <div className="flex shrink-0 flex-col" aria-live="polite">
-        <span className="text-meta text-on-panel-muted">합계</span>
+        <span
+          data-ux-key={uxKeys.epic2026111901BarTotalLabel}
+          className="text-meta text-on-panel-muted"
+        >
+          합계
+        </span>
         <span
           data-ux-key={uxKeys.multiUnitUtilitySplitterI201TotalAmount}
           className={
@@ -31,7 +36,7 @@ export function BottomBar({
         data-ux-key={uxKeys.multiUnitUtilitySplitterI201NoticeOpen}
         disabled={total === null}
         onClick={onOpenNotice}
-        className="h-13 flex-1 rounded-control border border-on-action bg-action text-body font-bold text-on-action disabled:border-panel-raised disabled:bg-panel-raised disabled:text-on-panel-muted"
+        className="h-13 flex-1 rounded-control wide:w-70 wide:flex-none border border-on-action bg-action text-body font-bold text-on-action disabled:border-panel-raised disabled:bg-panel-raised disabled:text-on-panel-muted"
       >
         안내문 만들기
       </button>

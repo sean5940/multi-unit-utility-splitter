@@ -135,6 +135,24 @@ function pressNextMonth(): void {
   });
 }
 
+test("저장소를 비운 첫 방문을 열면 동의를 정하기 전에도 합계 「계산 전」 과 막힌 「안내문 만들기」 가 든 하단 바가 하나 보인다", () => {
+  renderForm();
+
+  const bars = container.querySelectorAll<HTMLElement>(
+    `[data-ux-key="${uxKeys.epic2026111901ActionBar}"]`,
+  );
+  expect(bars).toHaveLength(1);
+  const open = bars[0].querySelector<HTMLButtonElement>(
+    `[data-ux-key="${uxKeys.multiUnitUtilitySplitterI201NoticeOpen}"]`,
+  );
+  expect(open?.disabled).toBe(true);
+  expect(
+    bars[0].querySelector(
+      `[data-ux-key="${uxKeys.multiUnitUtilitySplitterI201TotalAmount}"]`,
+    )?.textContent,
+  ).toBe("계산 전");
+});
+
 test("정산 월과 같은 달의 지난달 총액이 저장된 화면을 열면 총액 칸 아래 「지난달 총액 90,000원」 이 보이고 총액 칸이 그 문구를 설명으로 잇는다", () => {
   saveDraft(DECEMBER_STARTED);
   savePrevTotal("2026-12", 90000);

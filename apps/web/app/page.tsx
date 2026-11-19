@@ -79,9 +79,7 @@ export default function SettlementPage() {
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <main className="mx-auto w-full max-w-content px-4 pt-6 pb-8">
-        <SettlementScreen />
-      </main>
+      <SettlementScreen />
     </>
   );
 }
