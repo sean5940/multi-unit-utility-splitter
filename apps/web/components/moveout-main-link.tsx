@@ -15,7 +15,7 @@ export function MoveoutMainLink() {
         track({ name: "moveout_to_main_click", params: {} });
         markMoveoutReferral();
       }}
-      className="inline-flex min-h-11 items-center rounded-control font-medium text-ink underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-action"
+      className="inline-flex min-h-11 items-center rounded-control font-medium text-ink underline underline-offset-4"
     >
       매달 호실 정산하기
     </Link>
