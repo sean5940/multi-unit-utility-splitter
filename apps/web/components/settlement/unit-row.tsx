@@ -13,7 +13,8 @@ import {
 
 export type UnitField = "name" | "prev" | "curr";
 
-const labelClass = "text-label font-medium text-ink-muted";
+// 폭 600 이상에서는 표 머리가 라벨을 한 번만 보이므로 줄마다의 라벨은 화면에서만 감추고 접근 이름으로 남긴다
+const labelClass = "text-label font-medium text-ink-muted mid:sr-only";
 
 // 계량기 숫자창. 두 테마 모두 검은 판에 밝은 숫자다. 다크는 판이 바탕보다 어두워 밝은 테두리로 창 모양을 남긴다
 const meterClass =
@@ -52,12 +53,14 @@ export function UnitRow({
   const errorId = `${id}-reading-error`;
 
   return (
+    // 칸 배치는 globals.css 의 unit-row 규칙에 있다. 묶음 div 에 contents 를 걸어 칸들을 grid 항목으로
+    // 만들고 DOM 순서(이름 → 삭제 → 지난달 → 이번 달 → 결과)는 바꾸지 않는다
     <li
       data-ux-key={uxKeys.multiUnitUtilitySplitterI201UnitRow}
-      className="flex flex-col gap-3 py-4"
+      className="unit-row py-4"
     >
-      <div className="flex items-end gap-2">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="contents">
+        <div className="unit-name flex min-w-0 flex-col gap-1">
           <label htmlFor={`${id}-name`} className={labelClass}>
             이름
           </label>
@@ -79,7 +82,7 @@ export function UnitRow({
           aria-label={`${displayName} 삭제`}
           disabled={!canRemove}
           onClick={onRemove}
-          className="flex size-11 shrink-0 items-center justify-center rounded-control text-ink-muted disabled:opacity-40"
+          className="unit-remove flex size-11 shrink-0 items-center justify-center rounded-control text-ink-muted disabled:opacity-40"
         >
           <svg
             aria-hidden="true"
@@ -95,8 +98,8 @@ export function UnitRow({
           </svg>
         </button>
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-1">
+      <div className="contents">
+        <div className="unit-prev flex min-w-0 flex-col gap-1">
           <label htmlFor={`${id}-prev`} className={labelClass}>
             지난달
           </label>
@@ -117,7 +120,7 @@ export function UnitRow({
             className={`${meterClass} ${meterBorderClass}`}
           />
         </div>
-        <div className="flex flex-col gap-1">
+        <div className="unit-curr flex min-w-0 flex-col gap-1">
           <label htmlFor={`${id}-curr`} className={labelClass}>
             이번 달
           </label>
@@ -146,21 +149,24 @@ export function UnitRow({
         </div>
       </div>
       {showReadingError && (
-        <FieldError
-          id={errorId}
-          uxKey={uxKeys.multiUnitUtilitySplitterI201ReadingError}
-          message={READING_ERROR}
-        />
+        <div className="unit-error">
+          <FieldError
+            id={errorId}
+            uxKey={uxKeys.multiUnitUtilitySplitterI201ReadingError}
+            message={READING_ERROR}
+          />
+        </div>
       )}
+      {/* 폭 600 이상에서는 좁은 결과 칸 안에서 줄을 바꿔 가로로 넘치지 않는다 */}
       {result && (
         <div
           data-ux-key={uxKeys.multiUnitUtilitySplitterI201ResultRow}
-          className="flex items-baseline justify-between gap-3"
+          className="unit-result flex flex-wrap items-baseline justify-between gap-x-3"
         >
           <span className="text-label text-ink-muted tabular-nums">
             사용량 {result.usage}
           </span>
-          <span className="flex items-baseline gap-3">
+          <span className="flex flex-wrap items-baseline gap-x-3">
             <span
               data-ux-key={uxKeys.multiUnitUtilitySplitterI201ResultRatio}
               className="text-label text-ink-muted tabular-nums"

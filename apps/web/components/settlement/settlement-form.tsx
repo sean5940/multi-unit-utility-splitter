@@ -499,6 +499,15 @@ export function SettlementForm({ hydrated }: { hydrated: boolean }) {
               </span>
             </div>
             <div className="mt-3 border-t-2 border-ink">
+              {/* 폭 600 이상 표 머리. 줄마다의 칸이 같은 라벨을 접근 이름으로 가지므로 읽지 않게 숨긴다 */}
+              <div
+                aria-hidden="true"
+                className="unit-row-head hidden border-b border-divider py-2 text-label font-medium text-ink-muted mid:grid"
+              >
+                <span>이름</span>
+                <span>지난달</span>
+                <span>이번 달</span>
+              </div>
               <ul className="divide-y divide-divider">
                 {form.units.map((unit, index) => (
                   <UnitRow

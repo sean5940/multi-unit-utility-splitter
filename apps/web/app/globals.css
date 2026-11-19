@@ -246,6 +246,63 @@
       grid-area: units;
     }
   }
+
+  /* 호실 줄. 폭 600 미만은 이름·지난달·이번 달·삭제 한 줄과 그 아래 오류·결과 줄이다.
+     칸은 grid 줄 번호로 놓는다. grid-template-areas 로 나누면 오류가 없을 때도 빈 줄 간격이 남는다 */
+  .unit-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 44px;
+    column-gap: 8px;
+    row-gap: 12px;
+    align-items: end;
+  }
+
+  .unit-name {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .unit-prev {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .unit-curr {
+    grid-row: 1;
+    grid-column: 3;
+  }
+
+  .unit-remove {
+    grid-row: 1;
+    grid-column: 4;
+  }
+
+  .unit-error,
+  .unit-result {
+    grid-column: 1 / -1;
+  }
+
+  /* 폭 600 이상은 이름 120·지난달 132·이번 달 132·결과·삭제 한 줄 표다. 표 머리도 같은 칸을 쓴다.
+     좁은 폭에서는 결과 칸 112px 를 남기고 앞 세 칸이 줄어든다 */
+  @media (width >= 600px) {
+    .unit-row,
+    .unit-row-head {
+      grid-template-columns:
+        minmax(72px, 120px) minmax(88px, 132px) minmax(88px, 132px)
+        minmax(112px, 1fr) 44px;
+      column-gap: 12px;
+      align-items: center;
+    }
+
+    .unit-remove {
+      grid-column: 5;
+    }
+
+    .unit-result {
+      grid-row: 1;
+      grid-column: 4;
+    }
+  }
 }
 
 /* 넓은 화면에서도 본문 문단 한 줄이 80자를 넘지 않게 한다 */

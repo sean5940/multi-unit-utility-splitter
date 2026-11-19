@@ -34,8 +34,9 @@ const IMPORT_DONE_VISIBLE_MS = 5000;
 const IMPORT_ERROR =
   "불러오지 못했습니다. 이 정산기에서 내보낸 정산 파일(.json)을 골라 주세요.";
 
+// 폭 960 이상에서는 화면 제목 줄 오른쪽에 글 폭만큼만 차지한다
 const buttonClass =
-  "h-11 min-w-0 flex-1 rounded-control bg-raised px-3 text-body font-medium text-ink";
+  "h-11 min-w-0 flex-1 rounded-control bg-raised px-3 text-body font-medium text-ink wide:flex-none wide:px-4";
 const buttonBorderClass = "border border-hairline";
 
 type Notice = { kind: "done" | "error"; id: number };
@@ -78,7 +79,7 @@ export function SettlementFileBar({
 
   return (
     <div>
-      <div className="mt-3 flex gap-2">
+      <div className="mt-3 flex gap-2 wide:mt-0">
         <button
           type="button"
           data-ux-key={uxKeys.multiUnitUtilitySplitterI201FileExport}
