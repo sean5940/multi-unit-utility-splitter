@@ -1,12 +1,11 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore, type MouseEvent } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { buildNoticeText, recordNoticeGenerate } from "../../lib/notice";
 import { splitBill } from "../../lib/split";
 import { loadSettlement } from "../../lib/storage";
 import { uxKeys } from "../../lib/ux-keys";
+import { BackLink } from "../back-link";
 import { BottomDock } from "../settlement/bottom-dock";
 import { NoticeCard } from "./notice-card";
 
@@ -19,40 +18,21 @@ const secondaryLinkClass =
 const primaryLinkClass =
   "flex h-13 w-full items-center justify-center rounded-control bg-action text-body font-bold text-on-action outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
 
-// 같은 사이트 화면에서 넘어왔으면 기록을 하나 더 쌓지 않고 그 화면으로 돌아간다.
-// 주소로 바로 들어왔으면 사이트 밖으로 나가지 않게 링크대로 입력 화면을 연다
-function BackLink({ primary }: { primary: boolean }) {
-  const router = useRouter();
-
-  function goBack(event: MouseEvent<HTMLAnchorElement>) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-      return;
-    }
-    const fromSameSite =
-      document.referrer !== "" &&
-      new URL(document.referrer).origin === window.location.origin;
-    if (fromSameSite && window.history.length > 1) {
-      event.preventDefault();
-      router.back();
-    }
-  }
-
+function NoticeBackLink({ primary }: { primary: boolean }) {
   return (
-    <Link
-      href="/"
-      data-ux-key={uxKeys.multiUnitUtilitySplitter02NoticeBack}
-      onClick={goBack}
+    <BackLink
+      uxKey={uxKeys.multiUnitUtilitySplitter02NoticeBack}
       className={primary ? primaryLinkClass : secondaryLinkClass}
     >
       입력으로 돌아가기
-    </Link>
+    </BackLink>
   );
 }
 
 function NoticeHeader() {
   return (
     <header className="print:hidden">
-      <BackLink primary={false} />
+      <NoticeBackLink primary={false} />
       <h1 className="mt-4 text-title font-bold">세입자 안내문</h1>
       <p className="mt-2 text-body break-keep text-ink-muted">
         호실마다 한 장씩 만들었습니다. 문자로 붙여 보내거나 PDF로 인쇄하세요.
@@ -87,7 +67,7 @@ function NoticeBody() {
           주세요.
         </p>
         <div className="mt-6">
-          <BackLink primary />
+          <NoticeBackLink primary />
         </div>
       </>
     );
