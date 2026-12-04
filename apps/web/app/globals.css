@@ -171,6 +171,14 @@
   }
 }
 
+/* 월 선택 칸은 안쪽 칸(연·월)에 포커스가 가서 칸 자체의 :focus-visible 이 안 켜질 수 있다. 안쪽 포커스에도 같은 링을 그린다 */
+@layer base {
+  input[type="month"]:focus-within {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
 /* 검은 판 안 컨트롤의 링은 on-panel 로 그린다 */
 @utility focus-on-panel {
   --focus-ring: var(--on-panel);
@@ -340,6 +348,11 @@ html[data-consent="decided"] [data-action-bar] {
 /* 포커스 받은 칸이 붙어 있는 동의 띠 밑에 들어가지 않게 띠 높이 + 8px 를 비운다 */
 html:not([data-consent="decided"]) {
   scroll-padding-top: calc(var(--consent-band-h, 160px) + 8px);
+}
+
+/* 띠 안 컨트롤은 띠 자신이 붙는 자리라 그 여백에서 뺀다. 안 빼면 띠가 붙은 채 버튼에 포커스가 갈 때 페이지가 맨 위로 올라간다 */
+[data-consent-band] :is(button, a, input) {
+  scroll-margin-top: calc(-1 * (var(--consent-band-h, 160px) + 8px));
 }
 
 /* 고정된 하단 바가 마지막 내용과 바닥 링크를 가리지 않게 바 높이 + 16px 를 비운다 */
